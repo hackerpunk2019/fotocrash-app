@@ -30,3 +30,8 @@
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# License keys / secrets
+tools/OWNER-LICENSE-KEYS.txt
+tools/license-*.txt
+**/license-*.txt

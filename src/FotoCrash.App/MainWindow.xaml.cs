@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Windows;
+using FotoCrash.App.Helpers;
 using FotoCrash.App.ViewModels;
 using FotoCrash.App.Views;
 
@@ -12,6 +13,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Icon = AppAssets.LoadIconFrame(AppAssets.IconPath);
         DataContext = _vm;
         _vm.RequestOpenSettings += OpenSettings;
         Closing += OnClosing;
@@ -21,6 +23,7 @@ public partial class MainWindow : Window
     {
         var win = new SettingsWindow(_vm.SettingsStore) { Owner = this };
         win.ShowDialog();
+        _vm.NotifySettingsClosed();
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)

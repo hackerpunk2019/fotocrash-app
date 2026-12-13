@@ -4,8 +4,10 @@
         xmlns:views="clr-namespace:FotoCrash.App.Views"
         xmlns:vm="clr-namespace:FotoCrash.App.ViewModels"
         Title="{Binding Title}"
-        Height="760" Width="1200"
-        MinHeight="600" MinWidth="960"
+        Width="1280" Height="800"
+        MinWidth="1280" MinHeight="800"
+        MaxWidth="1280" MaxHeight="800"
+        ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:HomeViewModel}">

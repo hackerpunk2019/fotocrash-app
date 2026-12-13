@@ -10,7 +10,7 @@ public static class SmokeTest
 {
     public static int Run()
     {
-        var root = Path.Combine(Path.GetTempPath(), "FotoCrashSmoke", Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "PhotoCrashSmoke", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var logPath = Path.Combine(root, "smoke.log");
         void Log(string msg)
@@ -33,7 +33,9 @@ public static class SmokeTest
         settings.Operante2 = "App. Bianchi";
         settings.NomeComandante = "Cap. Verdi";
         settings.TimbroLineareRiga1 = "Comando Test";
-        settings.TimbroLineareRiga2 = "Via Roma 1";
+        settings.TimbroLineareRiga2 = "Stazione Carabinieri";
+        settings.TimbroLineareRiga3 = "Via Roma 1";
+        settings.TimbroLineareRiga4 = "Tel. 02 123456 — email@test.it";
         settings.HeaderImagePath = settingsStore.EnsureLogoAvailable(settings);
         settingsStore.Save(settings);
         Log($"Logo: {settings.HeaderImagePath} exists={File.Exists(settings.HeaderImagePath)}");
@@ -73,17 +75,7 @@ public static class SmokeTest
             throw new Exception("Open failed: operante");
         Log($"Reopened OK: {loaded.Name}, photos={loaded.Photos.Count}");
 
-        var templates = AppPaths.TemplatesDirectory;
-        var verbaliDir = AppPaths.VerbaliDirectory;
-        if (!Directory.Exists(verbaliDir))
-            throw new Exception($"Verbali folder missing: {verbaliDir}");
-        foreach (var opt in VerbaleCatalog.Options)
-        {
-            var tpl = AppPaths.ResolveTemplatePath(opt.TemplateRelativePath);
-            if (!File.Exists(tpl))
-                throw new Exception($"Verbale template missing: {tpl}");
-        }
-        Log($"Verbali OK: {VerbaleCatalog.Options.Count} templates in {verbaliDir}");
+        var templates = Path.Combine(AppContext.BaseDirectory, "Assets", "Templates");
         var generator = new DocxGenerator(templates);
         var outDir = Path.Combine(root, "out");
         var photos = loaded.Photos
@@ -107,10 +99,79 @@ public static class SmokeTest
                 throw new Exception("Logo/media missing from generated DOCX");
         }
 
+        // --- Validazione intervalli temporali ---
+        var bad = new VerbaleDati
+        {
+            DataInizioDanno = "10/01/2026",
+            OraInizioDanno = "18:00",
+            DataFineDanno = "10/01/2026",
+            OraFineDanno = "10:00"
+        };
+        var intervalErrors = VerbaleTemporalValidator.Validate(bad, VerbaleTipo.ServizioDanneggiamento);
+        if (intervalErrors.Count == 0 || !intervalErrors.Any(e => e.Contains("intervallo", StringComparison.OrdinalIgnoreCase)))
+            throw new Exception("Temporal validator missed inverted damage interval");
+        Log($"Interval validation OK: {intervalErrors[0]}");
+
+        var vm = new ViewModels.VerbaleViewModel();
+        vm.Load(bad);
+        if (!vm.TryAutoFixDamageInterval())
+            throw new Exception("Auto-fix interval failed");
+        var fixedErrors = vm.GetValidationErrors(VerbaleTipo.ServizioDanneggiamento)
+            .Where(e => e.Contains("intervallo", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (fixedErrors.Count > 0)
+            throw new Exception("Auto-fix left interval invalid");
+        Log($"Auto-fix OK: fine={vm.DataFineDanno} {vm.OraFineDanno}");
+
+        // --- Verbale danneggiamento + sequestro (logo uniforme) ---
+        loaded.Kind = DocumentKind.Identificativo;
+        loaded.VerbaleTipo = VerbaleTipo.ServizioDanneggiamento;
+        loaded.Verbale = new VerbaleDati
+        {
+            PersonaNome = "Mario Rossi",
+            OrigineDenuncia = "Denuncia in Ufficio",
+            TipoAtto = "Relazione di servizio",
+            OggettoDanno = "autovettura",
+            VeicoloMarca = "Fiat",
+            VeicoloModello = "Panda",
+            VeicoloColore = "bianca",
+            VeicoloTarga = "AB123CD",
+            DataInizioDanno = "10/01/2026",
+            OraInizioDanno = "08:00",
+            DataFineDanno = "10/01/2026",
+            OraFineDanno = "12:00",
+            DataIspezione = "10.01.2026",
+            OraIspezione = "14:00",
+            EmerseTracceUtili = true,
+            OggettoSequestro = "bastone",
+            DescrizioneOggettoSequestro = "lungo 3 cm di colore marrone",
+            DataSequestro = "10/01/2026",
+            OraSequestro = "14:30"
+        };
+        var verbaleErrors = VerbaleTemporalValidator.Validate(loaded.Verbale, loaded.VerbaleTipo);
+        if (verbaleErrors.Count > 0)
+            throw new Exception("Unexpected verbale validation: " + string.Join("; ", verbaleErrors));
+
+        var verbaleOut = Path.Combine(root, "out_verbale");
+        var verbaleDocx = generator.Generate(loaded, settingsStore.Load(), photos, verbaleOut);
+        if (!File.Exists(verbaleDocx) || new FileInfo(verbaleDocx).Length < 1000)
+            throw new Exception("Verbale DOCX generation failed");
+        Log($"Generated verbale DOCX: {verbaleDocx} ({new FileInfo(verbaleDocx).Length} bytes)");
+
+        using (var zip = System.IO.Compression.ZipFile.OpenRead(verbaleDocx))
+        {
+            var media = zip.Entries
+                .Where(e => e.FullName.StartsWith("word/media/", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            Log($"Verbale package media files={media.Count}");
+            if (media.Count < 1)
+                throw new Exception("Verbale DOCX missing media (logo/photos)");
+        }
+
         try { Directory.Delete(temp, true); } catch { /* ignore */ }
         Log("SMOKE TEST PASSED");
         File.Copy(logPath, Path.Combine(AppContext.BaseDirectory, "smoke-last.log"), overwrite: true);
-        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke-last.txt"), $"PASS\n{docx}\n{projectPath}\n");
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "smoke-last.txt"), $"PASS\n{docx}\n{verbaleDocx}\n{projectPath}\n");
         return 0;
     }
 

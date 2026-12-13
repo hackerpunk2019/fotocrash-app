@@ -14,8 +14,10 @@ public sealed class FotoCrashProjectData
     public string Operante1 { get; set; } = string.Empty;
     public string Operante2 { get; set; } = string.Empty;
     public bool UsaComandante { get; set; } = true;
+    /// <summary>Legacy: se true e VerbaleTipo=Nessuno, usa DispositivoConsegnato.</summary>
     public bool InserisciVerbale { get; set; }
-    public VerbaleTipo VerbaleTipo { get; set; } = VerbaleTipo.Individuazione;
+    public VerbaleTipo VerbaleTipo { get; set; } = VerbaleTipo.Nessuno;
+    public VerbaleDati Verbale { get; set; } = new();
     public int FotoPerPagina { get; set; } = 1;
     public List<PhotoItemData> Photos { get; set; } = new();
 }

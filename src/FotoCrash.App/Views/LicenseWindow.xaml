@@ -1,0 +1,37 @@
+<Window x:Class="FotoCrash.App.Views.LicenseWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sblocca modulo danneggiamenti — PhotoCrash"
+        Height="460" Width="500"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Annulla" Style="{StaticResource SecondaryButton}" Width="100" IsCancel="True" Click="Cancel_Click"/>
+            <Button Content="Attiva" Style="{StaticResource PrimaryButton}" Width="100" IsDefault="True" Click="Activate_Click"/>
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Text="Modulo Premium" FontSize="18" FontWeight="SemiBold"
+                       Foreground="{StaticResource AccentBrush}"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" FontSize="13"
+                       Text="Chiave annuale monouso intestata all'utente (e-mail o nominativo). Dopo l'attivazione non è trasferibile ad altri."/>
+
+            <TextBlock Text="E-mail / utente intestatario" FontWeight="SemiBold" Margin="0,14,0,6"/>
+            <TextBox x:Name="UserIdBox" FontSize="14"
+                     ToolTip="La stessa e-mail o nominativo usata nella richiesta della chiave"/>
+
+            <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" FontSize="12"
+                       Foreground="{StaticResource MutedBrush}"
+                       Text="Scrivi a fernando.curzi@carabinieri.it con e-mail, nome e stazione. Riceverai una chiave valida 1 anno intestata a te: funziona su qualsiasi PC, ma non può essere usata da altri."/>
+            <Button Content="Apri e-mail di richiesta…" Style="{StaticResource SecondaryButton}"
+                    HorizontalAlignment="Left" Margin="0,10,0,0" Click="Mail_Click"/>
+
+            <TextBlock Text="Chiave di licenza" FontWeight="SemiBold" Margin="0,16,0,6"/>
+            <TextBox x:Name="KeyBox" FontFamily="Consolas" FontSize="13"
+                     ToolTip="Chiave ricevuta via e-mail (monouso, intestata all'utente)"/>
+            <TextBlock x:Name="StatusText" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12"
+                       Foreground="{StaticResource MutedBrush}"/>
+        </StackPanel>
+    </DockPanel>
+</Window>

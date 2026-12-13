@@ -47,12 +47,15 @@ public sealed class SettingsStore
     {
         settings ??= Load();
         var path = AppPaths.ResolveLogoPath(settings.HeaderImagePath);
-        if (string.IsNullOrEmpty(path) && File.Exists(AppPaths.DefaultLogoPath))
+        if (string.IsNullOrEmpty(path))
         {
-            File.Copy(AppPaths.DefaultLogoPath, AppPaths.UserLogoPath, overwrite: true);
-            path = AppPaths.UserLogoPath;
-            settings.HeaderImagePath = path;
-            Save(settings);
+            EnsureBundledOrLegacyLogo();
+            path = AppPaths.ResolveLogoPath(null);
+            if (!string.IsNullOrEmpty(path))
+            {
+                settings.HeaderImagePath = path;
+                Save(settings);
+            }
         }
 
         return path;
@@ -82,15 +85,26 @@ public sealed class SettingsStore
     private AppSettings CreateDefaults()
     {
         var s = new AppSettings();
+        EnsureBundledOrLegacyLogo();
+        var logo = AppPaths.ResolveLogoPath(null);
+        if (!string.IsNullOrEmpty(logo))
+            s.HeaderImagePath = logo;
+        return s;
+    }
+
+    private static void EnsureBundledOrLegacyLogo()
+    {
+        AppPaths.EnsureDirectories();
+        if (File.Exists(AppPaths.UserLogoPath))
+            return;
+
         if (File.Exists(AppPaths.DefaultLogoPath))
         {
-            AppPaths.EnsureDirectories();
-            if (!File.Exists(AppPaths.UserLogoPath))
-                File.Copy(AppPaths.DefaultLogoPath, AppPaths.UserLogoPath, overwrite: true);
-            s.HeaderImagePath = AppPaths.UserLogoPath;
+            File.Copy(AppPaths.DefaultLogoPath, AppPaths.UserLogoPath, overwrite: true);
+            return;
         }
 
-        return s;
+        PgFotoDocLogoImporter.TryImportBundledLogoFromLegacySettings(AppPaths.UserLogoPath);
     }
 
     private static void NormalizeLogo(AppSettings settings)
@@ -106,9 +120,10 @@ public sealed class SettingsStore
         if (File.Exists(AppPaths.SettingsPath))
             return;
 
-        var legacy = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "FotoCrash", "settings.json");
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var legacy = Path.Combine(appData, "PhotoCrash", "settings.json");
+        if (!File.Exists(legacy))
+            legacy = Path.Combine(appData, "FotoCrash", "settings.json");
         if (!File.Exists(legacy))
             return;
 

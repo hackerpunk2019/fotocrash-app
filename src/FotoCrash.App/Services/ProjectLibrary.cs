@@ -50,6 +50,14 @@ public sealed class ProjectLibrary
         return _store.Open(path);
     }
 
+    public DocumentKind? PeekKind(string projectNameOrPath)
+    {
+        var path = File.Exists(projectNameOrPath)
+            ? projectNameOrPath
+            : GetProjectPath(projectNameOrPath);
+        return _store.PeekKind(path);
+    }
+
     public void Delete(string projectNameOrPath)
     {
         var path = File.Exists(projectNameOrPath)
@@ -67,11 +75,30 @@ public sealed class ProjectLibrary
         if (!File.Exists(oldPath))
             throw new FileNotFoundException("Progetto non trovato.", oldPath);
 
-        var newPath = GetProjectPath(newName);
+        var safe = Sanitize(newName);
+        var newPath = GetProjectPath(safe);
         if (File.Exists(newPath))
             throw new IOException("Esiste già un progetto con questo nome.");
 
         File.Move(oldPath, newPath);
+
+        // Aggiorna anche project.json Name (evita titolo editor sfasato).
+        string? temp = null;
+        try
+        {
+            var (data, photos, tempFolder) = _store.Open(newPath);
+            temp = tempFolder;
+            data.Name = safe;
+            _store.Save(newPath, data, photos);
+        }
+        finally
+        {
+            if (temp is not null)
+            {
+                try { Directory.Delete(temp, true); } catch { /* ignore */ }
+            }
+        }
+
         return newPath;
     }
 

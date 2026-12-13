@@ -1,10 +1,8 @@
-# FotoCrash
+# PhotoCrash / FotoCrash
 
-Applicazione Windows (WPF, .NET 10) per creare fascicoli fotografici Word, con **salvataggio e riapertura progetti** (`.fotocrash`).
+Applicazione Windows (WPF, .NET 10) per fascicoli fotografici Word, verbali e progetti `.fotocrash`.
 
-Replica funzionale di PGFotoDoc Free, con gestione progetti: puoi interrompere il lavoro e riprenderlo senza dover generare subito i documenti.
-
-**Aggiornamenti:** https://github.com/hackerpunk2019/fotocrash-app
+**Repository / aggiornamenti:** https://github.com/hackerpunk2019/fotocrash-app
 
 ## Avvio
 
@@ -12,31 +10,30 @@ Replica funzionale di PGFotoDoc Free, con gestione progetti: puoi interrompere i
 dotnet run --project src/FotoCrash.App -c Release
 ```
 
-Oppure esegui:
-
-`src\FotoCrash.App\bin\Release\net10.0-windows\FotoCrash.exe`
+Oppure esegui `PhotoCrash.exe` dalla cartella di deploy.
 
 ## Funzionalità
 
-- Gestione progetti **interna** nella cartella `Projects` accanto all’eseguibile (apri / salva / rinomina / elimina dalla UI)
-- Fascicolo **descrittivo** (1/2/4 foto per pagina) e **identificativo** (legenda + verbale opzionale con select del tipo)
-- Template verbali in `Assets\Templates\Verbali\` (campioni `.doc` in `Verbali\Campioni\`)
-- Due **operanti** + **nome Comandante/Vice** separati (Impostazioni)
-- Logo di default incorporato e inserito nell’intestazione Word
-- Generazione documenti in `Output\`
-- Impostazioni in `Data\settings.json`
+- Fascicolo **descrittivo** (1/2/4 foto per pagina) e **identificativo** (legenda + verbali)
+- Verbali: acquisizione dispositivo, relazione danneggiamento, sequestro
+- Progetti salvabili/riapribili (`.fotocrash`)
+- Impostazioni operanti, timbro, logo
+- Edizione Base + modulo Premium a chiave
 
-## Cartelle runtime (accanto a FotoCrash.exe)
+## Struttura
 
-- `Projects\` — progetti `.fotocrash`
-- `Data\` — settings + logo utente
-- `Output\` — Word generati
-- `Assets\logo.jpg` — logo di default
-- `Assets\Templates\` — layout fascicolo
-- `Assets\Templates\Verbali\` — template verbali usati dalla generazione
+- `src/FotoCrash.App/` — codice sorgente
+- `Assets/Templates/` — layout fascicolo
+- `Assets/Templates/Verbali/` — template verbali (+ `Campioni/`)
+- `tools/` — script di manutenzione template
 
-## Smoke test
+## Cartelle runtime
+
+Dati utente in `%LocalAppData%\PhotoCrash\` (Projects, Data, Output).  
+Template e logo bundled accanto all’eseguibile in `Assets\`.
+
+## Smoke / regressione
 
 ```powershell
-.\src\FotoCrash.App\bin\Release\net10.0-windows\FotoCrash.exe --smoke-test
+.\src\FotoCrash.App\bin\Release\net10.0-windows\PhotoCrash.exe --smoke-test
 ```

@@ -2,12 +2,19 @@ using System.Reflection;
 
 namespace FotoCrash.App.Helpers;
 
-/// <summary>Crediti, versione e repository dell'applicazione.</summary>
+/// <summary>Crediti, versione e licenza dell'applicazione.</summary>
 public static class AppInfo
 {
-    public const string ProductName = "FotoCrash";
+    public const string ProductName = "PhotoCrash";
     public const string Developer = "Phd Curzi Fernando Lucio";
+    public const string SupportEmail = "fernando.curzi@carabinieri.it";
     public const string RepositoryUrl = "https://github.com/hackerpunk2019/fotocrash-app";
+    public const string LicenseName = "Edizione Base gratuita + modulo Premium a chiave";
+    public const string LicenseSummary =
+        "Edizione Base (freeware): fascicolo fotografico sinistri. " +
+        "Modulo Premium (danneggiamenti / verbali): chiave monouso intestata all'utente, validità 1 anno. " +
+        "Richieste chiave (indicare e-mail/nominativo): " + SupportEmail + ". " +
+        "Vietata la rivendita come prodotto a pagamento senza autorizzazione dell'autore.";
 
     public static string Version
     {
@@ -27,4 +34,12 @@ public static class AppInfo
 
     public static string CreditsLine =>
         $"{ProductName} v{Version} — {Developer}";
+
+    /// <summary>Testo licenza senza nota aggiornamenti (la UI mostra il link a parte).</summary>
+    public static string CreditsDetailed =>
+        $"{ProductName}  ·  versione {Version}\n" +
+        $"Sviluppatore  ·  {Developer}\n" +
+        $"Licenza  ·  {LicenseName}\n\n" +
+        $"{LicenseSummary}\n\n" +
+        $"Supporto chiavi  ·  {SupportEmail}";
 }

@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FotoCrash.App.Models;
 using FotoCrash.App.Services;
+using FotoCrash.App.Views;
 
 namespace FotoCrash.App.ViewModels;
 
@@ -11,21 +13,44 @@ public partial class HomeViewModel : ObservableObject
 {
     private readonly ProjectLibrary _library;
     private readonly SettingsStore _settingsStore;
+    private readonly LicenseService _license;
 
     public event Action<DocumentKind>? RequestNewProject;
     public event Action<string>? RequestOpenProject;
     public event Action? RequestOpenSettings;
+    public event Action? LicenseChanged;
 
     public ObservableCollection<ProjectListItem> Projects { get; } = new();
 
     [ObservableProperty] private ProjectListItem? _selectedProject;
 
-    public HomeViewModel(ProjectLibrary library, SettingsStore settingsStore)
+    public bool HasSelection => SelectedProject is not null;
+    public bool HasProjects => Projects.Count > 0;
+    public bool HasNoProjects => Projects.Count == 0;
+
+    public bool IsDanneggiamentiUnlocked => _license.IsDanneggiamentiUnlocked;
+    public bool IsDanneggiamentiLocked => !_license.IsDanneggiamentiUnlocked;
+    public string EditionLabel => _license.EditionLabel;
+    public string LicenseStatusText => _license.StatusText;
+
+    public HomeViewModel(ProjectLibrary library, SettingsStore settingsStore, LicenseService? license = null)
     {
         _library = library;
         _settingsStore = settingsStore;
+        _license = license ?? LicenseService.Current;
         _settingsStore.EnsureLogoAvailable();
         RefreshProjects();
+    }
+
+    public void RefreshLicenseUi()
+    {
+        _license.Reload();
+        OnPropertyChanged(nameof(IsDanneggiamentiUnlocked));
+        OnPropertyChanged(nameof(IsDanneggiamentiLocked));
+        OnPropertyChanged(nameof(EditionLabel));
+        OnPropertyChanged(nameof(LicenseStatusText));
+        NewIdentificativoCommand.NotifyCanExecuteChanged();
+        LicenseChanged?.Invoke();
     }
 
     public void RefreshProjects()
@@ -33,15 +58,57 @@ public partial class HomeViewModel : ObservableObject
         Projects.Clear();
         foreach (var item in _library.ListProjects())
             Projects.Add(item);
+        OnPropertyChanged(nameof(HasProjects));
+        OnPropertyChanged(nameof(HasNoProjects));
+        OnPropertyChanged(nameof(HasSelection));
+        OpenSelectedCommand.NotifyCanExecuteChanged();
+        RenameSelectedCommand.NotifyCanExecuteChanged();
+        DeleteSelectedCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSelectedProjectChanged(ProjectListItem? value)
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OpenSelectedCommand.NotifyCanExecuteChanged();
+        RenameSelectedCommand.NotifyCanExecuteChanged();
+        DeleteSelectedCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]
     private void NewDescrittivo() => RequestNewProject?.Invoke(DocumentKind.Descrittivo);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IsDanneggiamentiUnlocked))]
     private void NewIdentificativo() => RequestNewProject?.Invoke(DocumentKind.Identificativo);
 
     [RelayCommand]
+    private void UnlockDanneggiamenti()
+    {
+        var win = new LicenseWindow(_license)
+        {
+            Owner = Application.Current?.MainWindow
+        };
+        if (win.ShowDialog() == true && win.LicenseActivated)
+            RefreshLicenseUi();
+    }
+
+    [RelayCommand]
+    private void RequestLicenseEmail()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(LicenseService.SupportMailto) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Scrivi a: {LicenseService.SupportEmail}\n\n{ex.Message}",
+                "PhotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
     private void OpenSelected()
     {
         if (SelectedProject is null)
@@ -57,7 +124,7 @@ public partial class HomeViewModel : ObservableObject
         RequestOpenProject?.Invoke(item.Path);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSelection))]
     private void DeleteSelected()
     {
         if (SelectedProject is null)
@@ -66,7 +133,7 @@ public partial class HomeViewModel : ObservableObject
         var name = SelectedProject.Name;
         if (MessageBox.Show(
                 $"Eliminare il progetto \"{name}\"?",
-                "FotoCrash",
+                "PhotoCrash",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
@@ -76,7 +143,7 @@ public partial class HomeViewModel : ObservableObject
         SelectedProject = null;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSelection))]
     private void RenameSelected()
     {
         if (SelectedProject is null)
@@ -96,7 +163,7 @@ public partial class HomeViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "FotoCrash", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "PhotoCrash", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

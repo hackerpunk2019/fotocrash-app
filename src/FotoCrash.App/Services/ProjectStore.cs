@@ -43,9 +43,24 @@ public sealed class ProjectStore
             writer.Write(json);
         }
 
+        // Replace atomico: evita perdita progetto se crash tra delete e move.
         if (File.Exists(projectPath))
-            File.Delete(projectPath);
-        File.Move(tempPath, projectPath);
+        {
+            var bak = projectPath + ".bak";
+            try
+            {
+                File.Replace(tempPath, projectPath, bak, ignoreMetadataErrors: true);
+            }
+            finally
+            {
+                try { if (File.Exists(bak)) File.Delete(bak); } catch { /* ignore */ }
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* ignore */ }
+            }
+        }
+        else
+        {
+            File.Move(tempPath, projectPath);
+        }
     }
 
     public (FotoCrashProjectData Data, Dictionary<string, string> ExtractedPhotoPaths, string TempFolder) Open(string projectPath)
@@ -53,13 +68,13 @@ public sealed class ProjectStore
         if (!File.Exists(projectPath))
             throw new FileNotFoundException("Progetto non trovato.", projectPath);
 
-        var tempFolder = Path.Combine(Path.GetTempPath(), "FotoCrash", Guid.NewGuid().ToString("N"));
+        var tempFolder = Path.Combine(Path.GetTempPath(), "PhotoCrash", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
         ZipFile.ExtractToDirectory(projectPath, tempFolder);
         var jsonPath = Path.Combine(tempFolder, "project.json");
         if (!File.Exists(jsonPath))
-            throw new InvalidDataException("Il file non è un progetto FotoCrash valido.");
+            throw new InvalidDataException("Il file non è un progetto PhotoCrash valido.");
 
         var data = JsonSerializer.Deserialize<FotoCrashProjectData>(File.ReadAllText(jsonPath), JsonOptions)
                    ?? throw new InvalidDataException("project.json non valido.");
@@ -75,5 +90,27 @@ public sealed class ProjectStore
         }
 
         return (data, map, tempFolder);
+    }
+
+    /// <summary>Legge solo il Kind senza estrarre le foto.</summary>
+    public DocumentKind? PeekKind(string projectPath)
+    {
+        if (!File.Exists(projectPath))
+            return null;
+
+        try
+        {
+            using var zip = ZipFile.OpenRead(projectPath);
+            var entry = zip.GetEntry("project.json");
+            if (entry is null)
+                return null;
+            using var reader = new StreamReader(entry.Open());
+            var data = JsonSerializer.Deserialize<FotoCrashProjectData>(reader.ReadToEnd(), JsonOptions);
+            return data?.Kind;
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

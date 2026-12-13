@@ -2,8 +2,7 @@ namespace FotoCrash.App.Models;
 
 public enum VerbaleTipo
 {
-    Individuazione = 0,
+    Nessuno = 0,
     DispositivoConsegnato = 1,
-    Sequestro = 2,
-    ServizioDanneggiamento = 3
+    ServizioDanneggiamento = 2
 }

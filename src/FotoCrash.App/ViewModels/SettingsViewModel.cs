@@ -67,11 +67,13 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void ResetDefaultLogo()
     {
+        AppPaths.EnsureDirectories();
         if (File.Exists(AppPaths.DefaultLogoPath))
-        {
             File.Copy(AppPaths.DefaultLogoPath, AppPaths.UserLogoPath, overwrite: true);
-            HeaderImagePath = AppPaths.UserLogoPath;
-        }
+        else
+            PgFotoDocLogoImporter.TryImportBundledLogoFromLegacySettings(AppPaths.UserLogoPath);
+
+        HeaderImagePath = AppPaths.ResolveLogoPath(AppPaths.UserLogoPath);
         RefreshLogoPreview();
     }
 

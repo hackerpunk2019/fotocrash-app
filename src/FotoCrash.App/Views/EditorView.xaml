@@ -7,50 +7,96 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <ToolBarTray DockPanel.Dock="Top">
-            <ToolBar>
-                <Button Content="Home" Command="{Binding GoHomeCommand}"/>
-                <Separator/>
-                <Button Content="Salva" Command="{Binding SaveCommand}"/>
-                <Button Content="Salva con nome" Command="{Binding SaveAsCommand}"/>
-                <Separator/>
-                <Button Content="Aggiungi foto" Command="{Binding AddPhotosCommand}"/>
-                <Button Content="Rimuovi" Command="{Binding RemovePhotoCommand}"/>
-                <Button Content="Rimuovi tutte" Command="{Binding RemoveAllPhotosCommand}"/>
-                <Button Content="Ruota" Command="{Binding RotatePhotoCommand}"/>
-                <Button Content="Mescola" Command="{Binding ShufflePhotosCommand}"/>
-                <Separator/>
-                <Button Content="Genera Word" Command="{Binding GenerateDocumentsCommand}"/>
-                <Separator/>
-                <Button Content="Impostazioni" Command="{Binding OpenSettingsCommand}"/>
-            </ToolBar>
-        </ToolBarTray>
+        <!-- Top command bar (two rows — no overlap at fixed window size) -->
+        <Border DockPanel.Dock="Top"
+                Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,10">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="← Home" Style="{StaticResource ToolbarGhostButton}"
+                                Command="{Binding GoHomeCommand}"/>
+                        <Border Width="1" Background="{StaticResource LineBrush}" Margin="8,4"/>
+                        <StackPanel VerticalAlignment="Center" Margin="4,0,0,0">
+                            <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold" FontSize="14"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="360"/>
+                            <TextBlock Text="{Binding Kind}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                                HorizontalAlignment="Right">
+                        <Button Content="Genera Word" Style="{StaticResource ToolbarPrimaryButton}"
+                                Command="{Binding GenerateDocumentsCommand}"/>
+                        <Button Content="Impostazioni" Style="{StaticResource ToolbarGhostButton}"
+                                Command="{Binding OpenSettingsCommand}" Margin="0"/>
+                    </StackPanel>
+                </DockPanel>
 
-        <StatusBar DockPanel.Dock="Bottom">
-            <StatusBarItem>
-                <TextBlock Text="{Binding StatusMessage}"/>
-            </StatusBarItem>
-            <StatusBarItem HorizontalAlignment="Right">
-                <TextBlock>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="FILE" Style="{StaticResource SectionLabel}"/>
+                    <Button Content="Salva" Style="{StaticResource ToolbarButton}" Command="{Binding SaveCommand}"/>
+                    <Button Content="Salva con nome" Style="{StaticResource ToolbarGhostButton}" Command="{Binding SaveAsCommand}"/>
+
+                    <Border Width="1" Background="{StaticResource LineBrush}" Margin="10,4"/>
+
+                    <TextBlock Text="FOTO" Style="{StaticResource SectionLabel}"/>
+                    <Button Content="Aggiungi" Style="{StaticResource ToolbarPrimaryButton}" Command="{Binding AddPhotosCommand}"/>
+                    <Button Content="Ruota" Style="{StaticResource ToolbarButton}" Command="{Binding RotatePhotoCommand}"/>
+                    <Button Content="Su" Style="{StaticResource ToolbarGhostButton}" Command="{Binding MovePhotoUpCommand}"
+                            ToolTip="Sposta la foto selezionata verso l'alto"/>
+                    <Button Content="Giù" Style="{StaticResource ToolbarGhostButton}" Command="{Binding MovePhotoDownCommand}"
+                            ToolTip="Sposta la foto selezionata verso il basso"/>
+                    <Button Content="Mescola" Style="{StaticResource ToolbarGhostButton}" Command="{Binding ShufflePhotosCommand}"/>
+                    <Button Content="Rimuovi" Style="{StaticResource ToolbarGhostButton}" Command="{Binding RemovePhotoCommand}"/>
+                    <Button Content="Rimuovi tutte" Style="{StaticResource ToolbarGhostButton}"
+                            Command="{Binding RemoveAllPhotosCommand}" Margin="0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom"
+                Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="14,8">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}">
                     <Run Text="Foto:"/>
-                    <Run Text="{Binding Photos.Count, Mode=OneWay}"/>
+                    <Run Text="{Binding Photos.Count, Mode=OneWay}" FontWeight="SemiBold"/>
                 </TextBlock>
-            </StatusBarItem>
-        </StatusBar>
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusMessage}"/>
+                    <TextBlock Text="{Binding Verbale.ValidationMessage}"
+                               Foreground="#B45309"
+                               FontSize="12"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <Grid Margin="12">
+        <Grid Margin="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*"/>
-                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="14"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="8">
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Foto" FontWeight="SemiBold" Margin="8,4,8,8"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="4,0,4,10">
+                        <TextBlock Text="Galleria foto" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="Seleziona una foto: ruota, Su/Giù, rimuovi"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"/>
+                    </DockPanel>
                     <ListBox ItemsSource="{Binding Photos}" SelectedItem="{Binding SelectedPhoto}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             BorderThickness="0">
+                             BorderThickness="0"
+                             Background="Transparent">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel/>
@@ -58,13 +104,22 @@
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Width="180" Margin="6" Padding="6" Background="#F7F5F0"
+                                <Border Width="200" Margin="6" Padding="8" Background="#F7F5F0"
                                         BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="4">
                                     <StackPanel>
-                                        <Image Source="{Binding Preview}" Height="120" Stretch="Uniform"/>
-                                        <TextBlock Text="{Binding DisplayNumber, StringFormat=Foto {0}}" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <Image Source="{Binding Preview}" Height="120" Stretch="UniformToFill"/>
+                                        <TextBlock Text="{Binding DisplayNumber, StringFormat=Effige {0}}"
+                                                   FontWeight="SemiBold" Margin="0,8,0,4"/>
+                                        <TextBlock Text="Tipo (titolo didascalia)" FontSize="11"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                        <ComboBox ItemsSource="{Binding TipoOptions}"
+                                                  SelectedItem="{Binding Tipo, UpdateSourceTrigger=PropertyChanged}"
+                                                  Margin="0,2,0,0"/>
                                         <TextBox Text="{Binding Descrizione, UpdateSourceTrigger=PropertyChanged}"
-                                                 ToolTip="Didascalia"/>
+                                                 ToolTip="Testo didascalia (sotto il titolo in grassetto)"
+                                                 Margin="0,8,0,0" Padding="8,10,8,8"
+                                                 MinHeight="48" TextWrapping="Wrap"
+                                                 VerticalContentAlignment="Top"/>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -76,16 +131,15 @@
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
-                        <TextBlock Text="Dati progetto" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Dati fascicolo" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
 
                         <TextBlock Text="Nome progetto"/>
                         <TextBox Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <TextBlock Text="Tipo fascicolo"/>
-                        <ComboBox SelectedItem="{Binding Kind}">
-                            <models:DocumentKind>Descrittivo</models:DocumentKind>
-                            <models:DocumentKind>Identificativo</models:DocumentKind>
-                        </ComboBox>
+                        <TextBox Text="{Binding KindLabel, Mode=OneWay}" IsReadOnly="True"
+                                 Background="#F7F5F0"
+                                 ToolTip="Il tipo si sceglie in Home alla creazione e non è modificabile qui."/>
 
                         <TextBlock Text="Oggetto"/>
                         <TextBox Text="{Binding Oggetto, UpdateSourceTrigger=PropertyChanged}"/>
@@ -96,14 +150,17 @@
                                  VerticalScrollBarVisibility="Auto"/>
 
                         <TextBlock Text="Luogo"/>
-                        <TextBox Text="{Binding Luogo, UpdateSourceTrigger=PropertyChanged}"/>
+                        <ComboBox ItemsSource="{Binding ComuniZonaSuggerimenti}"
+                                  IsEditable="True"
+                                  Text="{Binding Luogo, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <TextBlock Text="Data"/>
                         <DatePicker SelectedDate="{Binding Data}"/>
 
-                        <TextBlock Text="Operante 1" Margin="0,8,0,0"/>
+                        <TextBlock Text="Militari operanti" FontWeight="SemiBold" Margin="0,10,0,6"/>
+                        <TextBlock Text="Militare operante 1"/>
                         <TextBox Text="{Binding Operante1, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock Text="Operante 2"/>
+                        <TextBlock Text="Militare operante 2"/>
                         <TextBox Text="{Binding Operante2, UpdateSourceTrigger=PropertyChanged}"/>
 
                         <StackPanel Visibility="{Binding IsIdentificativo, Converter={StaticResource BoolToVis}}">
@@ -112,18 +169,381 @@
                             <TextBlock Text="Legenda (vuoto = auto)"/>
                             <TextBox Text="{Binding Legenda, UpdateSourceTrigger=PropertyChanged}"
                                      AcceptsReturn="True" Height="70" TextWrapping="Wrap"/>
-                            <CheckBox Content="Inserisci verbale" IsChecked="{Binding InserisciVerbale}"/>
-                            <StackPanel Margin="0,6,0,0"
-                                        Visibility="{Binding InserisciVerbale, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="Tipo verbale"/>
-                                <ComboBox ItemsSource="{Binding VerbaleOptions}"
-                                          SelectedItem="{Binding SelectedVerbaleOption}"
-                                          DisplayMemberPath="DisplayName"/>
-                                <TextBlock Text="{Binding SelectedVerbaleOption.TemplateRelativePath}"
-                                           FontSize="11"
+
+                            <TextBlock Text="Verbale" FontWeight="SemiBold" Margin="0,10,0,6"/>
+                            <TextBlock Text="Tipologia verbale"/>
+                            <ComboBox ItemsSource="{Binding VerbaleTipoOptions}"
+                                      SelectedValuePath="Value"
+                                      SelectedValue="{Binding VerbaleTipo}"
+                                      DisplayMemberPath="Label"/>
+
+                            <StackPanel Visibility="{Binding HasVerbale, Converter={StaticResource BoolToVis}}"
+                                        Margin="0,8,0,0">
+
+                                <Expander Header="Intervento e persona" IsExpanded="True" Margin="0,0,0,8">
+                                <StackPanel Margin="0,6,0,0">
+                                <!-- 1) Origine (solo danneggiamento): decide se i dati persona sono editabili -->
+                                <StackPanel Visibility="{Binding IsVerbaleDanneggiamento, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Origine intervento" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Denuncia in Ufficio / Centrale Operativa"/>
+                                    <ComboBox ItemsSource="{Binding OrigineDenunciaOptions}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.OrigineDenuncia, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="In caserma → Relazione di servizio; da Centrale → Annotazione di P.G."/>
+                                    <TextBlock Text="Tipo atto (automatico)"/>
+                                    <ComboBox ItemsSource="{Binding TipoAttoOptions}"
+                                              IsEditable="False"
+                                              IsEnabled="False"
+                                              SelectedItem="{Binding Verbale.TipoAtto}"
+                                              ToolTip="Automatico: Relazione di servizio (Ufficio) / Annotazione di P.G. (Centrale Operativa)"/>
+                                    <StackPanel Visibility="{Binding ShowCentraleOperativa, Converter={StaticResource BoolToVis}}"
+                                                Margin="0,4,0,8">
+                                        <TextBlock Text="Centrale Operativa di"/>
+                                        <ComboBox ItemsSource="{Binding CentraleOperativaOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.CentraleOperativa, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Sede CO oppure (PERSONALIZZA TU)"/>
+                                        <TextBlock Text="Via / indirizzo dell'intervento"/>
+                                        <ComboBox ItemsSource="{Binding VieSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.InterventoVia, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Via dell'intervento oppure (PERSONALIZZA TU)"/>
+                                        <TextBlock Text="Comune dell'intervento"/>
+                                        <ComboBox ItemsSource="{Binding ComuniZonaSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.InterventoComune, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Comune del luogo di intervento oppure (PERSONALIZZA TU)"/>
+                                        <TextBlock Text="Ora intervento assegnato"/>
+                                        <ComboBox ItemsSource="{Binding OreOptions}"
+                                                  SelectedItem="{Binding Verbale.OraIspezione}"
+                                                  IsEditable="False"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- 2) Persona: nascosta con intervento Centrale Operativa; visibile in Ufficio o verbale dispositivo -->
+                                <StackPanel Visibility="{Binding IsDenunciaInUfficio, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Persona / denunciante" FontWeight="SemiBold" Margin="0,6,0,4"/>
+                                    <TextBlock Text="Nome e cognome"/>
+                                    <TextBox Text="{Binding Verbale.PersonaNome, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Nato/a a"/>
+                                    <ComboBox ItemsSource="{Binding ComuniZonaSuggerimenti}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.PersonaNatoA, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Data di nascita"/>
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0"
+                                                  ItemsSource="{Binding DataSpecialOptions}"
+                                                  SelectedItem="{Binding Verbale.PersonaDataNascitaMarker}"
+                                                  ToolTip="Vuoto oppure ignoto"/>
+                                        <DatePicker SelectedDate="{Binding Verbale.PersonaDataNascitaDate}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Indirizzo civico"/>
+                                    <ComboBox ItemsSource="{Binding VieSuggerimenti}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.PersonaIndirizzoCivico, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="Via/n° oppure (PERSONALIZZA TU)"/>
+                                    <TextBlock Text="Comune di residenza"/>
+                                    <ComboBox ItemsSource="{Binding ComuniZonaSuggerimenti}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.PersonaResidenza, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="Es. Turi (BA) oppure (PERSONALIZZA TU)"/>
+                                    <TextBlock Text="Telefono"/>
+                                    <TextBox Text="{Binding Verbale.PersonaTel, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <StackPanel Visibility="{Binding IsVerbaleDanneggiamento, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Stato civile"/>
+                                        <ComboBox ItemsSource="{Binding StatoCivileOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.PersonaStatoCivile, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Professione"/>
+                                        <ComboBox ItemsSource="{Binding ProfessioneOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.PersonaProfessione, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock Text="Con Centrale Operativa i dati del denunciante non si compilano. Nominativo per il sequestro (se attivo) va nella sezione sequestro."
+                                           TextWrapping="Wrap" FontSize="11" Margin="0,2,0,6"
                                            Foreground="{StaticResource MutedBrush}"
-                                           TextWrapping="Wrap"
-                                           Margin="0,4,0,0"/>
+                                           Visibility="{Binding ShowCentraleOperativa, Converter={StaticResource BoolToVis}}"/>
+
+                                <TextBlock Text="Verbalizzante (vuoto = operante 1)"/>
+                                <ComboBox ItemsSource="{Binding VerbalizzanteOptions}"
+                                          IsEditable="True"
+                                          Text="{Binding Verbale.Verbalizzante, UpdateSourceTrigger=PropertyChanged}"
+                                          ToolTip="Vuoto = operante 1, oppure (PERSONALIZZA TU)"/>
+
+                                <StackPanel Visibility="{Binding IsVerbaleDispositivo, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Acquisizione dispositivo" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                                    <TextBlock Text="Tipo di reato / querela"/>
+                                    <ComboBox ItemsSource="{Binding ReatoOptions}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.Reato, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="Seleziona il reato oppure digita un valore personalizzato"/>
+                                    <TextBlock Text="Tipo di supporto magnetico / dispositivo"/>
+                                    <ComboBox ItemsSource="{Binding DispositivoOptions}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.Dispositivo, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="Seleziona il supporto oppure digita un valore personalizzato"/>
+                                    <TextBlock Text="Data verbale (vuoto = data fascicolo)"/>
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0"
+                                                  ItemsSource="{Binding DataSpecialOptions}"
+                                                  SelectedItem="{Binding Verbale.DataVerbaleMarker}"
+                                                  ToolTip="Vuoto oppure ignoto"/>
+                                        <DatePicker SelectedDate="{Binding Verbale.DataVerbaleDate}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Ora verbale"/>
+                                    <ComboBox ItemsSource="{Binding OreOptions}"
+                                              SelectedItem="{Binding Verbale.OraVerbale}"
+                                              IsEditable="False"/>
+                                    <TextBlock Text="Luogo ufficio (vuoto = luogo fascicolo)"/>
+                                    <ComboBox ItemsSource="{Binding LuogoUfficioOptions}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.LuogoUfficio, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Documento (tipo)"/>
+                                    <ComboBox ItemsSource="{Binding DocumentoTipoOptions}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.DocumentoTipo, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Documento nr."/>
+                                    <TextBox Text="{Binding Verbale.DocumentoNr, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Documento rilasciato il"/>
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0"
+                                                  ItemsSource="{Binding DataSpecialOptions}"
+                                                  SelectedItem="{Binding Verbale.DocumentoRilascioMarker}"
+                                                  ToolTip="Vuoto oppure ignoto"/>
+                                        <DatePicker SelectedDate="{Binding Verbale.DocumentoRilascioDate}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Elenco file acquisiti"/>
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="1.4*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Nr" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                                            <ComboBox ItemsSource="{Binding FileNumeroOptions}"
+                                                      SelectedItem="{Binding FileNumero}"
+                                                      IsEditable="True"
+                                                      ToolTip="Numero di file"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Tipo" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                                            <ComboBox ItemsSource="{Binding FileTipoOptions}"
+                                                      SelectedItem="{Binding FileTipo}"
+                                                      ToolTip="foto, video, audio, testo, documento"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="Formato" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                                            <ComboBox ItemsSource="{Binding FileFormatoOptions}"
+                                                      SelectedItem="{Binding FileFormato}"
+                                                      IsEditable="True"
+                                                      ToolTip="Formato in base al tipo (anche WhatsApp)"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="6" Content="Aggiungi"
+                                                Margin="0,14,0,0" Padding="10,4"
+                                                VerticalAlignment="Top"
+                                                Command="{Binding AggiungiFileCommand}"
+                                                ToolTip="Inserisce la dicitura standard nell'elenco 1) 2) 3) …"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding FileVoceAnteprima, StringFormat=Anteprima: {0}}"
+                                               FontSize="11" Margin="0,0,0,6"
+                                               Foreground="{StaticResource MutedBrush}"
+                                               TextWrapping="Wrap"/>
+                                    <TextBox Text="{Binding Verbale.ElencoFile, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" Height="90" TextWrapping="Wrap"
+                                             VerticalScrollBarVisibility="Auto"/>
+                                </StackPanel>
+                                </StackPanel>
+                                </Expander>
+
+                                <Expander Header="Danno e ispezione" IsExpanded="True" Margin="0,0,0,8"
+                                          Visibility="{Binding IsVerbaleDanneggiamento, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Margin="0,6,0,0">
+                                    <TextBlock Text="Oggetto e contesto" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Oggetto danneggiato (auto, muretto, porta, …)"/>
+                                    <ComboBox ItemsSource="{Binding OggettoDannoSuggerimenti}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.OggettoDanno, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <StackPanel Visibility="{Binding ShowCampiVeicolo, Converter={StaticResource BoolToVis}}"
+                                                Margin="0,4,0,0">
+                                        <TextBlock Text="Dati veicolo (vuoto = non inserito)"/>
+                                        <TextBlock Text="Marca"/>
+                                        <ComboBox ItemsSource="{Binding VeicoloMarcaOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.VeicoloMarca, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Modello"/>
+                                        <ComboBox ItemsSource="{Binding VeicoloModelloOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.VeicoloModello, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Colore"/>
+                                        <ComboBox ItemsSource="{Binding VeicoloColoreOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.VeicoloColore, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Targa"/>
+                                        <TextBox Text="{Binding Verbale.VeicoloTarga, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Dettagli aggiuntivi"/>
+                                    <TextBox Text="{Binding Verbale.DescrizioneOggetto, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" Height="50" TextWrapping="Wrap"
+                                             ToolTip="Dettagli extra (sempre disponibili). Es. ammaccatura lato guida, note sulla posizione, ecc."/>
+                                    <TextBlock Text="Data ispezione (vuoto = data fascicolo)"/>
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0"
+                                                  ItemsSource="{Binding DataSpecialOptions}"
+                                                  SelectedItem="{Binding Verbale.DataIspezioneMarker}"
+                                                  ToolTip="Vuoto oppure ignoto"/>
+                                        <DatePicker SelectedDate="{Binding Verbale.DataIspezioneDate}"/>
+                                    </DockPanel>
+                                    <StackPanel Visibility="{Binding IsDenunciaInUfficio, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Ora presentazione / ispezione"/>
+                                        <ComboBox ItemsSource="{Binding OreOptions}"
+                                                  SelectedItem="{Binding Verbale.OraIspezione}"
+                                                  IsEditable="False"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Ora relazione"/>
+                                    <ComboBox ItemsSource="{Binding OreOptions}"
+                                              SelectedItem="{Binding Verbale.OraRelazione}"
+                                              IsEditable="False"/>
+                                    <TextBlock Text="Turno"/>
+                                    <ComboBox ItemsSource="{Binding TurnoOptions}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.Turno, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Luogo relazione (vuoto = luogo fascicolo)"/>
+                                    <ComboBox ItemsSource="{Binding ComuniZonaSuggerimenti}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.LuogoRelazione, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Danno dalle ore / data"/>
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Left" Width="90"
+                                                  ItemsSource="{Binding OreOptions}"
+                                                  SelectedItem="{Binding Verbale.OraInizioDanno}"
+                                                  IsEditable="False"/>
+                                        <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0"
+                                                  ItemsSource="{Binding DataSpecialOptions}"
+                                                  SelectedItem="{Binding Verbale.DataInizioDannoMarker}"
+                                                  ToolTip="Vuoto oppure ignoto"/>
+                                        <DatePicker Margin="6,0,0,0"
+                                                    SelectedDate="{Binding Verbale.DataInizioDannoDate}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Danno alle ore / data"/>
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Left" Width="90"
+                                                  ItemsSource="{Binding OreOptions}"
+                                                  SelectedItem="{Binding Verbale.OraFineDanno}"
+                                                  IsEditable="False"/>
+                                        <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0"
+                                                  ItemsSource="{Binding DataSpecialOptions}"
+                                                  SelectedItem="{Binding Verbale.DataFineDannoMarker}"
+                                                  ToolTip="Vuoto oppure ignoto"/>
+                                        <DatePicker Margin="6,0,0,0"
+                                                    SelectedDate="{Binding Verbale.DataFineDannoDate}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Luogo dell'oggetto (via / comune)"/>
+                                    <ComboBox ItemsSource="{Binding ComuniZonaSuggerimenti}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.LuogoOggetto, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="Via e comune dove era l'oggetto — con CO, se vuoto usa via/comune intervento"/>
+                                    <TextBlock Text="Elenco danni (numerato 1) 2) …)"/>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button DockPanel.Dock="Right" Content="Aggiungi" Margin="6,0,0,0"
+                                                Padding="10,4"
+                                                Command="{Binding AggiungiDannoCommand}"
+                                                ToolTip="Inserisce la voce come 1) 2) 3) …"/>
+                                        <ComboBox ItemsSource="{Binding ElencoDanniSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding DannoDaAggiungere, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Scegli dalla tendina o digita, poi Aggiungi"/>
+                                    </DockPanel>
+                                    <TextBox Text="{Binding Verbale.ElencoDanni, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" Height="110" TextWrapping="Wrap"
+                                             VerticalScrollBarVisibility="Auto"/>
+                                    <TextBlock Text="Tracce utili per identificare gli autori"/>
+                                    <CheckBox Content="Sono emerse tracce utili (genera anche verbale di sequestro)"
+                                              IsChecked="{Binding Verbale.EmerseTracceUtili}"
+                                              Margin="0,2,0,6"/>
+                                    <TextBlock Text="Note ispezione"/>
+                                    <ComboBox ItemsSource="{Binding NoteIspezioneOptions}"
+                                              IsEditable="True"
+                                              Text="{Binding Verbale.NoteIspezione, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="Formula standard oppure (PERSONALIZZA TU)"/>
+                                </StackPanel>
+                                </Expander>
+
+                                    <Expander Header="Verbale di sequestro (art. 354 c.p.p.)" IsExpanded="True" Margin="0,0,0,8"
+                                              Visibility="{Binding ShowSequestro, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel Margin="0,6,0,0">
+                                        <TextBlock Text="Nominativo (a carico di / proprietario)"/>
+                                        <ComboBox ItemsSource="{Binding PersonaSequestroSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.PersonaSequestro, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Seleziona o digita il proprietario / persona a carico — non il centralinista CO"/>
+                                        <TextBlock Text="Oggetto sequestrato"/>
+                                        <ComboBox ItemsSource="{Binding OggettoSequestroSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.OggettoSequestro, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Descrizione / dettagli oggetto"/>
+                                        <ComboBox ItemsSource="{Binding DescrizioneOggettoSequestroSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.DescrizioneOggettoSequestro, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Dettagli oggetto oppure (PERSONALIZZA TU)"/>
+                                        <TextBlock Text="Elenco oggetti sequestrati"/>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <Button DockPanel.Dock="Right" Content="Aggiungi" Margin="6,0,0,0"
+                                                    Padding="10,4"
+                                                    Command="{Binding AggiungiOggettoSequestroCommand}"/>
+                                            <ComboBox ItemsSource="{Binding OggettoSequestroSuggerimenti}"
+                                                      IsEditable="True"
+                                                      Text="{Binding OggettoSequestroDaAggiungere, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </DockPanel>
+                                        <TextBox Text="{Binding Verbale.ElencoOggettiSequestro, UpdateSourceTrigger=PropertyChanged}"
+                                                 AcceptsReturn="True" Height="80" TextWrapping="Wrap"
+                                                 VerticalScrollBarVisibility="Auto"/>
+                                        <TextBlock Text="Modalità di rinvenimento"/>
+                                        <ComboBox ItemsSource="{Binding ModalitaRitrovoOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.ModalitaRitrovo, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Contesto proprietario / a carico di"/>
+                                        <ComboBox ItemsSource="{Binding ContestoProprietaSequestroOptions}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.ContestoProprietaSequestro, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Es. nell'abitazione / autovettura / giardino di proprietà di — oppure (PERSONALIZZA TU)"
+                                                  Visibility="{Binding ShowContestoProprieta, Converter={StaticResource BoolToVis}}"/>
+                                        <TextBlock Text="{Binding IntestazionePersonaSequestroPreview}"
+                                                   FontStyle="Italic" FontSize="11" Margin="0,2,0,6"
+                                                   Foreground="{StaticResource MutedBrush}"
+                                                   TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding LuogoRitrovoLabel}"/>
+                                        <ComboBox ItemsSource="{Binding LuogoRitrovoSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.LuogoRitrovo, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Luogo del fatto / sequestro"/>
+                                        <ComboBox ItemsSource="{Binding ComuniZonaSuggerimenti}"
+                                                  IsEditable="True"
+                                                  Text="{Binding Verbale.LuogoFattoSequestro, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="Via e comune (es. Via Roma n. 12, Turi BA) — vuoto = fascicolo / intervento CO"/>
+                                        <TextBlock Text="Data sequestro (vuoto = data ispezione / fascicolo)"/>
+                                        <DockPanel>
+                                            <ComboBox DockPanel.Dock="Right" Width="90" Margin="6,0,0,0"
+                                                      ItemsSource="{Binding DataSpecialOptions}"
+                                                      SelectedItem="{Binding Verbale.DataSequestroMarker}"
+                                                      ToolTip="Vuoto oppure ignoto"/>
+                                            <DatePicker SelectedDate="{Binding Verbale.DataSequestroDate}"/>
+                                        </DockPanel>
+                                        <TextBlock Text="Ora redazione verbale sequestro"/>
+                                        <ComboBox ItemsSource="{Binding OreOptions}"
+                                                  SelectedItem="{Binding Verbale.OraSequestro}"
+                                                  IsEditable="False"/>
+                                        <TextBlock Text="Ora del rinvenimento / sequestro"/>
+                                        <ComboBox ItemsSource="{Binding OreOptions}"
+                                                  SelectedItem="{Binding Verbale.OraFattoSequestro}"
+                                                  IsEditable="False"/>
+                                    </StackPanel>
+                                    </Expander>
                             </StackPanel>
                         </StackPanel>
 
@@ -133,9 +553,10 @@
                                       SelectedItem="{Binding FotoPerPagina}"/>
                         </StackPanel>
 
-                        <CheckBox Content="Firma timbro: Comandante (off = Vice)"
+                        <TextBlock Text="Firma" FontWeight="SemiBold" Margin="0,10,0,6"/>
+                        <CheckBox Content="Timbro del Comandante (off = Vice Comandante)"
                                   IsChecked="{Binding UsaComandante}"/>
-                        <TextBlock Text="Il nome del Comandante/Vice si imposta in Impostazioni."
+                        <TextBlock Text="Il nominativo si imposta in Impostazioni."
                                    TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
                     </StackPanel>
                 </Border>

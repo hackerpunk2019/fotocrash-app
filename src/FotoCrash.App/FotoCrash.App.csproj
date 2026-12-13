@@ -6,10 +6,19 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <ApplicationTitle>FotoCrash</ApplicationTitle>
-    <Product>FotoCrash</Product>
-    <AssemblyName>FotoCrash</AssemblyName>
+    <ApplicationTitle>PhotoCrash</ApplicationTitle>
+    <Product>PhotoCrash</Product>
+    <AssemblyName>PhotoCrash</AssemblyName>
     <RootNamespace>FotoCrash.App</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Authors>Phd Curzi Fernando Lucio</Authors>
+    <Company>Phd Curzi Fernando Lucio</Company>
+    <Copyright>Copyright © Phd Curzi Fernando Lucio</Copyright>
+    <Description>Gestione fascicoli fotografici — licenza gratuita (freeware)</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,7 +31,20 @@
     <None Include="Assets\Templates\**\*" Exclude="Assets\Templates\Verbali\Campioni\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="Assets\logo.png" Condition="Exists('Assets\logo.png')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="Assets\logo.jpg" Condition="Exists('Assets\logo.jpg')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Assets\app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Assets\app-brand.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\..\LICENSE">
+      <Link>LICENSE</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
