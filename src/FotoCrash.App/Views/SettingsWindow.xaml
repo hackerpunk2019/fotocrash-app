@@ -1,0 +1,53 @@
+<Window x:Class="FotoCrash.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Impostazioni — FotoCrash"
+        Height="640" Width="560"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Annulla" Style="{StaticResource SecondaryButton}" Width="100" Click="Cancel_Click"/>
+            <Button Content="Salva" Style="{StaticResource PrimaryButton}" Width="100" Click="Save_Click"/>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Logo / stemma (intestazione documenti)" FontWeight="SemiBold"/>
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="8" Margin="0,6,0,8"
+                        Background="White" HorizontalAlignment="Left">
+                    <Image Source="{Binding LogoPreview}" Width="120" Height="120" Stretch="Uniform"/>
+                </Border>
+                <TextBox Text="{Binding HeaderImagePath}" IsReadOnly="True"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Button Content="Cambia logo…" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding BrowseHeaderImageCommand}"/>
+                    <Button Content="Ripristina default" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ResetDefaultLogoCommand}"/>
+                </StackPanel>
+
+                <TextBlock Text="Operanti (chi redige il fascicolo)" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                <TextBlock Text="Operante 1" Foreground="{StaticResource MutedBrush}"/>
+                <TextBox Text="{Binding Operante1, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Operante 2" Foreground="{StaticResource MutedBrush}"/>
+                <TextBox Text="{Binding Operante2, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="Timbro / firma del Comandante" FontWeight="SemiBold" Margin="0,12,0,0"/>
+                <TextBlock Text="Nome Comandante (diverso dagli operanti)" Foreground="{StaticResource MutedBrush}"/>
+                <TextBox Text="{Binding NomeComandante, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Nome Vice Comandante" Foreground="{StaticResource MutedBrush}"/>
+                <TextBox Text="{Binding NomeViceComandante, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Etichetta ruolo Comandante" Foreground="{StaticResource MutedBrush}"/>
+                <TextBox Text="{Binding EtichettaComandante, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Etichetta ruolo Vice" Foreground="{StaticResource MutedBrush}"/>
+                <TextBox Text="{Binding EtichettaViceComandante, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <TextBlock Text="Intestazione timbro (4 righe)" FontWeight="SemiBold" Margin="0,12,0,0"/>
+                <TextBox Text="{Binding TimbroLineareRiga1, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Text="{Binding TimbroLineareRiga2, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Text="{Binding TimbroLineareRiga3, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Text="{Binding TimbroLineareRiga4, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

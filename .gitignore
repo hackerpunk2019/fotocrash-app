@@ -1,0 +1,32 @@
+# Build
+**/bin/
+**/obj/
+*.user
+*.suo
+.vs/
+
+# Deployed runtime binaries at repo root only
+/*.exe
+/*.dll
+/*.pdb
+/*.deps.json
+/*.runtimeconfig.json
+/PhotoCrash.exe.new
+/PhotoCrash.dll.new
+
+# User / generated data (may contain case photos & PII)
+/Projects/
+/Output/
+/Data/settings.json
+/Data/logo.*
+/Data/Imports/
+
+# Temp / Office locks
+~$*
+*.tmp
+*.new
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
