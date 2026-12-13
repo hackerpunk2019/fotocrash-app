@@ -35,3 +35,7 @@ Desktop.ini
 tools/OWNER-LICENSE-KEYS.txt
 tools/license-*.txt
 **/license-*.txt
+
+# Local release staging
+_release/
+
