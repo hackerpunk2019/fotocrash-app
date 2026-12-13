@@ -9,6 +9,7 @@ public static class AppInfo
     public const string Developer = "PhD Curzi F.L";
     public const string SupportEmail = "serafin654@proton.me";
     public const string RepositoryUrl = "https://github.com/hackerpunk2019/fotocrash-app";
+    public const string ReleasesUrl = "https://github.com/hackerpunk2019/fotocrash-app/releases";
     public const string LicenseName = "Edizione Base gratuita + modulo Premium a chiave";
     public const string LicenseSummary =
         "Edizione Base (freeware): fascicolo fotografico sinistri. " +
@@ -43,21 +44,24 @@ public static class AppInfo
         $"{LicenseSummary}\n\n" +
         $"Supporto chiavi  ·  {SupportEmail}";
 
-    /// <summary>Apre il repository nel browser predefinito.</summary>
-    public static void OpenRepositoryInBrowser()
+    /// <summary>Apre la pagina aggiornamenti (Releases) nel browser predefinito.</summary>
+    public static void OpenRepositoryInBrowser() => OpenUrl(ReleasesUrl);
+
+    public static void OpenUrl(string url)
     {
+        // Preferisci shell execute sull'URL (associazione browser).
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = RepositoryUrl,
+                FileName = url,
                 UseShellExecute = true
             });
             return;
         }
         catch
         {
-            /* fallback sotto */
+            /* fallback */
         }
 
         try
@@ -65,7 +69,7 @@ public static class AppInfo
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
                 FileName = "cmd.exe",
-                Arguments = "/c start \"\" \"" + RepositoryUrl + "\"",
+                Arguments = "/c start \"\" \"" + url.Replace("\"", "") + "\"",
                 CreateNoWindow = true,
                 UseShellExecute = false
             });
@@ -73,13 +77,13 @@ public static class AppInfo
         }
         catch
         {
-            /* fallback sotto */
+            /* fallback */
         }
 
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
             FileName = "explorer.exe",
-            Arguments = RepositoryUrl,
+            Arguments = url,
             UseShellExecute = true
         });
     }

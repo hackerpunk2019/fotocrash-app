@@ -193,10 +193,11 @@
             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                 <TextBlock Text="Aggiornamenti:" FontSize="11"
                            Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <Button Content="https://github.com/hackerpunk2019/fotocrash-app"
-                        Style="{StaticResource LinkButton}"
+                <Button Content="Apri su GitHub"
+                        Style="{StaticResource SecondaryButton}"
                         FontSize="11"
-                        ToolTip="Apri nel browser"
+                        Padding="10,4"
+                        ToolTip="https://github.com/hackerpunk2019/fotocrash-app/releases"
                         Click="OpenRepository_Click"/>
             </StackPanel>
         </StackPanel>

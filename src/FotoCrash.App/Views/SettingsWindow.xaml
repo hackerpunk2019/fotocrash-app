@@ -55,7 +55,12 @@
                             <TextBlock Text="Per verificare le nuove versioni apri il repository GitHub:"
                                        FontSize="11" Foreground="{StaticResource MutedBrush}"
                                        TextWrapping="Wrap" Margin="0,0,0,6"/>
-                            <Button Content="https://github.com/hackerpunk2019/fotocrash-app"
+                            <Button Content="Apri aggiornamenti su GitHub"
+                                    Style="{StaticResource SecondaryButton}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,0,0,6"
+                                    Click="OpenRepository_Click"/>
+                            <Button Content="https://github.com/hackerpunk2019/fotocrash-app/releases"
                                     Style="{StaticResource LinkButton}"
                                     ToolTip="Apri nel browser"
                                     Click="OpenRepository_Click"/>

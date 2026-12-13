@@ -30,11 +30,19 @@ public partial class SettingsWindow : Window
         try
         {
             AppInfo.OpenRepositoryInBrowser();
+            try
+            {
+                Clipboard.SetText(AppInfo.ReleasesUrl);
+            }
+            catch
+            {
+                /* ignore */
+            }
         }
         catch (Exception ex)
         {
             MessageBox.Show(
-                $"Impossibile aprire il browser.\n{AppInfo.RepositoryUrl}\n\n{ex.Message}",
+                $"Impossibile aprire il browser.\nCopia questo indirizzo:\n{AppInfo.ReleasesUrl}\n\n{ex.Message}",
                 "PhotoCrash",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
