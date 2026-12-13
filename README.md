@@ -1,39 +1,125 @@
-# PhotoCrash / FotoCrash
+# PhotoCrash
 
-Applicazione Windows (WPF, .NET 10) per fascicoli fotografici Word, verbali e progetti `.fotocrash`.
+<p align="center">
+  <img src="Assets/app-brand.png" alt="PhotoCrash" width="280"/>
+</p>
 
-**Repository / aggiornamenti:** https://github.com/hackerpunk2019/fotocrash-app
+<p align="center">
+  <strong>Gestione fascicoli fotografici</strong> per Windows<br/>
+  Fascicoli Word · verbali · progetti <code>.fotocrash</code>
+</p>
+
+<p align="center">
+  <a href="https://github.com/hackerpunk2019/fotocrash-app/releases">Scarica ultima Release</a>
+  ·
+  <a href="CREDITS.md">Crediti</a>
+  ·
+  <a href="docs/GUIDA-UTENTE.md">Guida utente</a>
+  ·
+  <a href="LICENSE">Licenza</a>
+</p>
+
+---
+
+## Crediti
+
+| | |
+|---|---|
+| **Sviluppatore** | PhD Curzi F.L |
+| **Supporto / chiavi** | serafin654@proton.me |
+| **Licenza** | Edizione Base gratuita + modulo Premium a chiave |
+| **Repository** | https://github.com/hackerpunk2019/fotocrash-app |
+| **Aggiornamenti** | https://github.com/hackerpunk2019/fotocrash-app/releases |
+
+Dettaglio completo: [CREDITS.md](CREDITS.md) · testo legale: [LICENSE](LICENSE).
+
+---
+
+## Screenshot
+
+### Home
+
+![Home PhotoCrash](docs/screenshots/01-home.png)
+
+### Impostazioni (crediti e aggiornamenti)
+
+![Impostazioni PhotoCrash](docs/screenshots/02-impostazioni.png)
+
+### Editor fascicolo
+
+![Editor PhotoCrash](docs/screenshots/03-editor.png)
+
+---
+
+## Funzionalità
+
+- Fascicolo **descrittivo** (sinistri): 1/2/4 foto per pagina, didascalie e firme
+- Fascicolo **identificativo** (reati): legenda, effigi e **verbali** (Premium)
+- Verbali: acquisizione dispositivo, relazione danneggiamento, sequestro
+- Progetti salvabili/riapribili (`.fotocrash`)
+- Impostazioni: logo/stemma, militari operanti, attivazione chiave
+- Generazione documenti **Word** (.docx)
+
+---
 
 ## Avvio
+
+### Da Release (consigliato)
+
+1. Scarica `PhotoCrash-win-x64.zip` da [Releases](https://github.com/hackerpunk2019/fotocrash-app/releases)
+2. Estrai e avvia `PhotoCrash.exe`
+
+### Da sorgente
 
 ```powershell
 dotnet run --project src/FotoCrash.App -c Release
 ```
 
-Oppure esegui `PhotoCrash.exe` dalla cartella di deploy.
-
-## Funzionalità
-
-- Fascicolo **descrittivo** (1/2/4 foto per pagina) e **identificativo** (legenda + verbali)
-- Verbali: acquisizione dispositivo, relazione danneggiamento, sequestro
-- Progetti salvabili/riapribili (`.fotocrash`)
-- Impostazioni operanti, timbro, logo
-- Edizione Base + modulo Premium a chiave
-
-## Struttura
-
-- `src/FotoCrash.App/` — codice sorgente
-- `Assets/Templates/` — layout fascicolo
-- `Assets/Templates/Verbali/` — template verbali (+ `Campioni/`)
-- `tools/` — script di manutenzione template
-
-## Cartelle runtime
-
-Dati utente in `%LocalAppData%\PhotoCrash\` (Projects, Data, Output).  
-Template e logo bundled accanto all’eseguibile in `Assets\`.
-
-## Smoke / regressione
+Smoke test:
 
 ```powershell
 .\src\FotoCrash.App\bin\Release\net10.0-windows\PhotoCrash.exe --smoke-test
 ```
+
+---
+
+## Documentazione
+
+| Documento | Contenuto |
+|-----------|-----------|
+| [docs/GUIDA-UTENTE.md](docs/GUIDA-UTENTE.md) | Installazione, Home, Editor, Impostazioni, verbali |
+| [CREDITS.md](CREDITS.md) | Autore, supporto, licenza |
+| [LICENSE](LICENSE) | Termini freeware |
+
+---
+
+## Struttura repository
+
+```
+Assets/Templates/          layout fascicolo
+Assets/Templates/Verbali/  template verbali (+ Campioni/)
+docs/screenshots/          screenshot UI
+docs/GUIDA-UTENTE.md       guida
+src/FotoCrash.App/         codice WPF (.NET 10)
+tools/                     script manutenzione template
+CREDITS.md                 crediti
+LICENSE                    licenza
+README.md                  questo file
+```
+
+Dati runtime utente: `%LocalAppData%\PhotoCrash\` (Projects, Data, Output).
+
+---
+
+## Stack
+
+- WPF · .NET 10
+- CommunityToolkit.Mvvm
+- DocumentFormat.OpenXml (generazione .docx)
+
+---
+
+## Contatti
+
+**PhD Curzi F.L** — serafin654@proton.me  
+Aggiornamenti: https://github.com/hackerpunk2019/fotocrash-app/releases

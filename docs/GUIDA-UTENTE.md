@@ -1,0 +1,67 @@
+# Guida utente — PhotoCrash
+
+## Requisiti
+
+- Windows 10/11 (x64)
+- .NET 10 Desktop Runtime (se non usi il pacchetto self-contained dalla Release)
+
+## Installazione rapida
+
+1. Scarica l’ultimo ZIP da [Releases](https://github.com/hackerpunk2019/fotocrash-app/releases).
+2. Estrai la cartella.
+3. Avvia `PhotoCrash.exe`.
+
+In alternativa, dal sorgente:
+
+```powershell
+dotnet run --project src/FotoCrash.App -c Release
+```
+
+## Schermata Home
+
+- **Crea nuovo** (sinistri): fascicolo fotografico descrittivo.
+- **Crea nuovo** (reati vari): fascicolo identificativo + verbali (modulo Premium se bloccato).
+- **Progetti salvati:** doppio clic per aprire; Apri / Rinomina / Elimina.
+- **Impostazioni:** logo, militari operanti, crediti, aggiornamenti, attivazione chiave.
+- Link **Apri su GitHub** → pagina Releases.
+
+## Editor fascicolo
+
+1. Imposta nome progetto, oggetto, descrizione, luogo, data.
+2. **Aggiungi** foto; ordina con Su/Giù, ruota, rimuovi.
+3. Scegli foto per pagina (1/2/4) e firme se necessario.
+4. Per fascicolo reati: seleziona tipo verbale e compila i campi.
+5. **Salva** (file `.fotocrash`) e **Genera Word**.
+
+I documenti Word finiscono in `%LocalAppData%\PhotoCrash\Output\` (o cartella Output della distribuzione).
+
+## Impostazioni
+
+- **Logo / stemma** intestazione documenti.
+- **Militari operanti** (precompilati sulla prima pagina).
+- **Crediti** e link aggiornamenti.
+- **Attiva chiave…** per sbloccare Premium; **Richiedi via e-mail** apre il client mail verso il supporto.
+
+## Tipi di fascicolo
+
+| Tipo | Contenuto tipico |
+|------|------------------|
+| Descrittivo (sinistri) | Foto con didascalie e firme |
+| Identificativo (reati) | Effigi, legenda, verbali |
+
+### Verbali (Premium)
+
+Template in `Assets/Templates/Verbali/`:
+
+- acquisizione dispositivo
+- relazione danneggiamento
+- sequestro
+
+## Progetti
+
+I progetti `.fotocrash` restano in `%LocalAppData%\PhotoCrash\Projects\` (migrazione automatica dalle cartelle legacy accanto all’exe, se presenti).
+
+## Supporto
+
+- E-mail: **serafin654@proton.me**
+- Aggiornamenti: https://github.com/hackerpunk2019/fotocrash-app/releases
