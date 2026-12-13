@@ -4,6 +4,8 @@ Applicazione Windows (WPF, .NET 10) per creare fascicoli fotografici Word, con *
 
 Replica funzionale di PGFotoDoc Free, con gestione progetti: puoi interrompere il lavoro e riprenderlo senza dover generare subito i documenti.
 
+**Aggiornamenti:** https://github.com/hackerpunk2019/fotocrash-app
+
 ## Avvio
 
 ```powershell

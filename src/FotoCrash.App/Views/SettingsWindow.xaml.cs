@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.Windows;
+using System.Windows.Navigation;
+using FotoCrash.App.Helpers;
 using FotoCrash.App.Services;
 using FotoCrash.App.ViewModels;
 
@@ -13,6 +16,26 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _vm = new SettingsViewModel(store);
         DataContext = _vm;
+        CreditsText.Text = AppInfo.CreditsDetailed;
+        RepoLink.NavigateUri = new Uri(AppInfo.RepositoryUrl);
+    }
+
+    private void RepoLink_OnRequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch
+        {
+            MessageBox.Show(
+                $"Apri nel browser:\n{AppInfo.RepositoryUrl}",
+                "FotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+
+        e.Handled = true;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
