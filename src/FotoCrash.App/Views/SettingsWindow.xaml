@@ -8,20 +8,42 @@
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
             <Border Background="#F7F5F0" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
-                    CornerRadius="6" Padding="12" Margin="0,0,0,12">
+                    CornerRadius="6" Padding="14" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="Crediti" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                    <TextBlock x:Name="CreditsText" TextWrapping="Wrap" FontSize="12"
-                               Foreground="{StaticResource MutedBrush}"/>
-                    <TextBlock Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{StaticResource MutedBrush}">
-                        <Run Text="Per verificare gli aggiornamenti vai sul repository:"/>
-                        <LineBreak/>
-                        <Hyperlink x:Name="RepoLink" NavigateUri="https://github.com/hackerpunk2019/fotocrash-app"
-                                   RequestNavigate="RepoLink_OnRequestNavigate">
-                            https://github.com/hackerpunk2019/fotocrash-app
-                        </Hyperlink>
-                    </TextBlock>
+                    <TextBlock Text="Crediti" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="118"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Applicazione"
+                                   FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock x:Name="CreditApp" Grid.Row="0" Grid.Column="1"
+                                   FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Sviluppatore"
+                                   FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock x:Name="CreditDev" Grid.Row="1" Grid.Column="1"
+                                   FontSize="12" TextWrapping="Wrap"/>
+                    </Grid>
+                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Aggiornamenti" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Text="Per verificare le nuove versioni apri il repository GitHub:"
+                                       FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                       TextWrapping="Wrap" Margin="0,0,0,4"/>
+                            <TextBlock FontSize="12">
+                                <Hyperlink x:Name="RepoLink"
+                                           NavigateUri="https://github.com/hackerpunk2019/fotocrash-app"
+                                           RequestNavigate="RepoLink_OnRequestNavigate">
+                                    github.com/hackerpunk2019/fotocrash-app
+                                </Hyperlink>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

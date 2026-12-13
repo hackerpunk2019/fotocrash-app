@@ -16,7 +16,8 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _vm = new SettingsViewModel(store);
         DataContext = _vm;
-        CreditsText.Text = AppInfo.CreditsDetailed;
+        CreditApp.Text = $"{AppInfo.ProductName}  v{AppInfo.Version}";
+        CreditDev.Text = AppInfo.Developer;
         RepoLink.NavigateUri = new Uri(AppInfo.RepositoryUrl);
     }
 

@@ -8,8 +8,6 @@ public static class AppInfo
     public const string ProductName = "FotoCrash";
     public const string Developer = "Phd Curzi Fernando Lucio";
     public const string RepositoryUrl = "https://github.com/hackerpunk2019/fotocrash-app";
-    public const string UpdatesNote =
-        "Per verificare gli aggiornamenti vai sul repository: " + RepositoryUrl;
 
     public static string Version
     {
@@ -28,10 +26,5 @@ public static class AppInfo
     }
 
     public static string CreditsLine =>
-        $"{ProductName} v{Version} — Sviluppato da {Developer}";
-
-    public static string CreditsDetailed =>
-        $"{ProductName} versione {Version}\n" +
-        $"Sviluppatore: {Developer}\n\n" +
-        UpdatesNote;
+        $"{ProductName} v{Version} — {Developer}";
 }
