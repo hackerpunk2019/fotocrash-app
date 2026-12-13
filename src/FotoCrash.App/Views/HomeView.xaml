@@ -190,15 +190,15 @@
                        Foreground="{StaticResource MutedBrush}"
                        FontSize="11"
                        HorizontalAlignment="Left"/>
-            <TextBlock Margin="0,4,0,0" FontSize="11" Foreground="{StaticResource MutedBrush}" Cursor="Hand">
-                <Run Text="Aggiornamenti:"/>
-                <Hyperlink x:Name="HomeRepoLink"
-                           NavigateUri="https://github.com/hackerpunk2019/fotocrash-app"
-                           Click="HomeRepoLink_OnClick"
-                           RequestNavigate="HomeRepoLink_OnRequestNavigate">
-                    github.com/hackerpunk2019/fotocrash-app
-                </Hyperlink>
-            </TextBlock>
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <TextBlock Text="Aggiornamenti:" FontSize="11"
+                           Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <Button Content="https://github.com/hackerpunk2019/fotocrash-app"
+                        Style="{StaticResource LinkButton}"
+                        FontSize="11"
+                        ToolTip="Apri nel browser"
+                        Click="OpenRepository_Click"/>
+            </StackPanel>
         </StackPanel>
     </Grid>
 </UserControl>

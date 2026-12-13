@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Windows;
-using System.Windows.Navigation;
 using FotoCrash.App.Helpers;
 using FotoCrash.App.Services;
 using FotoCrash.App.ViewModels;
@@ -23,35 +22,22 @@ public partial class SettingsWindow : Window
         CreditLicense.Text = AppInfo.LicenseName;
         CreditSupport.Text = AppInfo.SupportEmail;
         CreditLicenseSummary.Text = AppInfo.LicenseSummary;
-        RepoLink.NavigateUri = new Uri(AppInfo.RepositoryUrl);
         RefreshLicenseStatus();
     }
 
-    private void RepoLink_OnClick(object sender, RoutedEventArgs e)
-    {
-        OpenRepository();
-        e.Handled = true;
-    }
-
-    private void RepoLink_OnRequestNavigate(object sender, RequestNavigateEventArgs e)
-    {
-        OpenRepository();
-        e.Handled = true;
-    }
-
-    private static void OpenRepository()
+    private void OpenRepository_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             AppInfo.OpenRepositoryInBrowser();
         }
-        catch
+        catch (Exception ex)
         {
             MessageBox.Show(
-                $"Apri nel browser:\n{AppInfo.RepositoryUrl}",
+                $"Impossibile aprire il browser.\n{AppInfo.RepositoryUrl}\n\n{ex.Message}",
                 "PhotoCrash",
                 MessageBoxButton.OK,
-                MessageBoxImage.Information);
+                MessageBoxImage.Warning);
         }
     }
 

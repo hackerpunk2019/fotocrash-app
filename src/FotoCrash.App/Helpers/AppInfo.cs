@@ -46,9 +46,40 @@ public static class AppInfo
     /// <summary>Apre il repository nel browser predefinito.</summary>
     public static void OpenRepositoryInBrowser()
     {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = RepositoryUrl,
+                UseShellExecute = true
+            });
+            return;
+        }
+        catch
+        {
+            /* fallback sotto */
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = "/c start \"\" \"" + RepositoryUrl + "\"",
+                CreateNoWindow = true,
+                UseShellExecute = false
+            });
+            return;
+        }
+        catch
+        {
+            /* fallback sotto */
+        }
+
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
-            FileName = RepositoryUrl,
+            FileName = "explorer.exe",
+            Arguments = RepositoryUrl,
             UseShellExecute = true
         });
     }

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Navigation;
 using FotoCrash.App.Helpers;
 using FotoCrash.App.Services;
 using FotoCrash.App.ViewModels;
@@ -14,7 +13,6 @@ public partial class HomeView : UserControl
     {
         InitializeComponent();
         BrandImage.Source = AppAssets.LoadBitmap(AppAssets.BrandPath);
-        HomeRepoLink.NavigateUri = new Uri(AppInfo.RepositoryUrl);
         DataContextChanged += (_, _) => RefreshChrome();
         Loaded += (_, _) => RefreshChrome();
     }
@@ -38,27 +36,19 @@ public partial class HomeView : UserControl
 
     private void OnLicenseChanged() => RefreshChrome();
 
-    private void HomeRepoLink_OnClick(object sender, RoutedEventArgs e)
-    {
-        OpenRepository();
-        e.Handled = true;
-    }
-
-    private void HomeRepoLink_OnRequestNavigate(object sender, RequestNavigateEventArgs e)
-    {
-        OpenRepository();
-        e.Handled = true;
-    }
-
-    private static void OpenRepository()
+    private void OpenRepository_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             AppInfo.OpenRepositoryInBrowser();
         }
-        catch
+        catch (Exception ex)
         {
-            /* ignore */
+            MessageBox.Show(
+                $"Impossibile aprire il browser.\n{AppInfo.RepositoryUrl}\n\n{ex.Message}",
+                "PhotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 
