@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Navigation;
@@ -38,18 +38,28 @@ public partial class HomeView : UserControl
 
     private void OnLicenseChanged() => RefreshChrome();
 
+    private void HomeRepoLink_OnClick(object sender, RoutedEventArgs e)
+    {
+        OpenRepository();
+        e.Handled = true;
+    }
+
     private void HomeRepoLink_OnRequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        OpenRepository();
+        e.Handled = true;
+    }
+
+    private static void OpenRepository()
     {
         try
         {
-            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+            AppInfo.OpenRepositoryInBrowser();
         }
         catch
         {
             /* ignore */
         }
-
-        e.Handled = true;
     }
 
     private void Projects_OnMouseDoubleClick(object sender, MouseButtonEventArgs e)

@@ -42,4 +42,14 @@ public static class AppInfo
         $"Licenza  ·  {LicenseName}\n\n" +
         $"{LicenseSummary}\n\n" +
         $"Supporto chiavi  ·  {SupportEmail}";
+
+    /// <summary>Apre il repository nel browser predefinito.</summary>
+    public static void OpenRepositoryInBrowser()
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = RepositoryUrl,
+            UseShellExecute = true
+        });
+    }
 }

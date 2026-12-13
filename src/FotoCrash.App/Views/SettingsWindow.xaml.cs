@@ -27,11 +27,23 @@ public partial class SettingsWindow : Window
         RefreshLicenseStatus();
     }
 
+    private void RepoLink_OnClick(object sender, RoutedEventArgs e)
+    {
+        OpenRepository();
+        e.Handled = true;
+    }
+
     private void RepoLink_OnRequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        OpenRepository();
+        e.Handled = true;
+    }
+
+    private static void OpenRepository()
     {
         try
         {
-            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+            AppInfo.OpenRepositoryInBrowser();
         }
         catch
         {
@@ -41,8 +53,6 @@ public partial class SettingsWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
-
-        e.Handled = true;
     }
 
     private void RefreshLicenseStatus()
