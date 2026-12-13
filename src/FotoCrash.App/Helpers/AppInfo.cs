@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 
 namespace FotoCrash.App.Helpers;
 
@@ -6,8 +6,8 @@ namespace FotoCrash.App.Helpers;
 public static class AppInfo
 {
     public const string ProductName = "PhotoCrash";
-    public const string Developer = "Phd Curzi Fernando Lucio";
-    public const string SupportEmail = "fernando.curzi@carabinieri.it";
+    public const string Developer = "PhD Curzi F.L";
+    public const string SupportEmail = "serafin654@proton.me";
     public const string RepositoryUrl = "https://github.com/hackerpunk2019/fotocrash-app";
     public const string LicenseName = "Edizione Base gratuita + modulo Premium a chiave";
     public const string LicenseSummary =

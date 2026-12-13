@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Windows.Media;
@@ -175,7 +175,7 @@ public static class RegressionSuite
                 if (!svc.TryActivate(key, user, out _) || !svc.IsDanneggiamentiUnlocked)
                     throw new Exception("Ripristino stesso utente fallito");
 
-                if (!AppInfo.SupportEmail.Contains("fernando.curzi@carabinieri.it", StringComparison.OrdinalIgnoreCase))
+                if (!AppInfo.SupportEmail.Contains("serafin654@proton.me", StringComparison.OrdinalIgnoreCase))
                     throw new Exception("Support email mancante");
             });
 

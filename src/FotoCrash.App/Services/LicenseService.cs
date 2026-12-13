@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,11 +15,11 @@ namespace FotoCrash.App.Services;
 public sealed class LicenseService
 {
     public const string FeatureDanneggiamenti = "DANN";
-    public const string SupportEmail = "fernando.curzi@carabinieri.it";
+    public const string SupportEmail = "serafin654@proton.me";
     public const int ValidityYears = 1;
 
     public static string SupportMailto =>
-        "mailto:fernando.curzi@carabinieri.it?subject=PhotoCrash%20-%20richiesta%20licenza%20danneggiamenti" +
+        "mailto:serafin654@proton.me?subject=PhotoCrash%20-%20richiesta%20licenza%20danneggiamenti" +
         "&body=" + Uri.EscapeDataString(
             "Buongiorno,\n\nrichiedo la chiave per il modulo danneggiamenti.\n" +
             "E-mail / utente:\n" +
