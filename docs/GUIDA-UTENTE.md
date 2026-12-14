@@ -7,9 +7,10 @@
 
 ## Installazione rapida
 
-1. Scarica l’ultimo ZIP da [Releases](https://github.com/hackerpunk2019/fotocrash-app/releases).
-2. Estrai la cartella.
-3. Avvia `PhotoCrash.exe`.
+1. Apri [Releases](https://github.com/hackerpunk2019/fotocrash-app/releases) (**Update fix**).
+2. **Portable (consigliato in caserma):** `PhotoCrash-win-x64.rar`/`.zip` → estrai → `PhotoCrash.exe`.
+3. **Installer (opzionale):** `PhotoCrash-Setup-win-x64.exe` (LocalAppData, senza admin).
+4. **Builder:** `PhotoCrash-InstallerBuilder.zip` + `.\tools\Publish-Release.ps1` per ricostruire portable e Setup.
 
 In alternativa, dal sorgente:
 
