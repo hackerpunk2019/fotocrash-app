@@ -193,11 +193,13 @@
             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                 <TextBlock Text="Aggiornamenti:" FontSize="11"
                            Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <Button Content="Apri su GitHub"
+                <TextBlock Text="Update fix ·" FontSize="11" FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Button Content="Scarica su GitHub (Releases)"
                         Style="{StaticResource SecondaryButton}"
                         FontSize="11"
                         Padding="10,4"
-                        ToolTip="https://github.com/hackerpunk2019/fotocrash-app/releases"
+                        ToolTip="Apre la pagina Releases (download ZIP/RAR), non il codice sorgente"
                         Click="OpenRepository_Click"/>
             </StackPanel>
         </StackPanel>

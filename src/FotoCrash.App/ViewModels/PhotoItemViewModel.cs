@@ -10,6 +10,10 @@ public partial class PhotoItemViewModel : ObservableObject
 {
     public string Id { get; }
 
+    /// <summary>Richiesta di ricaricare la mappa quando cambia il livello Google.</summary>
+    /// <remarks>Non chiamare MapLayerChanged: confligge col partial OnMapLayerChanged di ObservableProperty.</remarks>
+    public event Action<PhotoItemViewModel>? SatelliteLayerReloadRequested;
+
     [ObservableProperty] private string _fileName = string.Empty;
     [ObservableProperty] private string _fullPath = string.Empty;
     [ObservableProperty] private string _tipo = PhotoTipoOpzioni.PanoramicaMarcia;
@@ -19,6 +23,13 @@ public partial class PhotoItemViewModel : ObservableObject
     [ObservableProperty] private BitmapSource? _preview;
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private IReadOnlyList<string> _tipoOptions = PhotoTipoOpzioni.Sinistri;
+    [ObservableProperty] private bool _isSatelliteMap;
+    [ObservableProperty] private string _mapLayer = GoogleMapLayer.Satellite;
+    [ObservableProperty] private double? _mapLat;
+    [ObservableProperty] private double? _mapLon;
+
+    /// <summary>Opzioni ComboBox livelli Google (lyrs).</summary>
+    public IReadOnlyList<GoogleMapLayer> MapLayerOptions => GoogleMapLayer.All;
 
     public int DisplayNumber => SortIndex + 1;
 
@@ -31,15 +42,35 @@ public partial class PhotoItemViewModel : ObservableObject
         int rotation = 0,
         int sortIndex = 0,
         string? tipo = null,
-        DocumentKind kind = DocumentKind.Descrittivo)
+        DocumentKind kind = DocumentKind.Descrittivo,
+        bool isSatelliteMap = false,
+        string? mapLayer = null,
+        double? mapLat = null,
+        double? mapLon = null)
     {
         Id = id;
         FullPath = fullPath;
         FileName = Path.GetFileName(fullPath);
         TipoOptions = PhotoTipoOpzioni.ForKind(kind);
-        Tipo = string.IsNullOrWhiteSpace(tipo)
-            ? PhotoTipoOpzioni.DefaultForKind(kind)
-            : tipo.Trim();
+        IsSatelliteMap = isSatelliteMap
+                         || string.Equals(tipo, PhotoTipoOpzioni.PanoramicaSatellitare, StringComparison.OrdinalIgnoreCase);
+        if (IsSatelliteMap)
+        {
+            Tipo = PhotoTipoOpzioni.PanoramicaSatellitare;
+            // Campo diretto: evita OnMapLayerChanged in costruzione (ancora senza subscriber/coord).
+            _mapLayer = GoogleMapLayer.Normalize(mapLayer);
+            _mapLat = mapLat;
+            _mapLon = mapLon;
+        }
+        else
+        {
+            Tipo = string.IsNullOrWhiteSpace(tipo)
+                ? PhotoTipoOpzioni.DefaultForKind(kind)
+                : tipo.Trim();
+            if (string.Equals(Tipo, PhotoTipoOpzioni.PanoramicaSatellitare, StringComparison.OrdinalIgnoreCase))
+                Tipo = PhotoTipoOpzioni.DefaultForKind(kind);
+        }
+
         Descrizione = descrizione;
         RotationDegrees = rotation;
         SortIndex = sortIndex;
@@ -52,6 +83,12 @@ public partial class PhotoItemViewModel : ObservableObject
     public void ApplyKindOptions(DocumentKind kind)
     {
         TipoOptions = PhotoTipoOpzioni.ForKind(kind);
+        if (IsSatelliteMap)
+        {
+            Tipo = PhotoTipoOpzioni.PanoramicaSatellitare;
+            return;
+        }
+
         if (!TipoOptions.Contains(Tipo, StringComparer.OrdinalIgnoreCase))
             Tipo = PhotoTipoOpzioni.DefaultForKind(kind);
     }
@@ -60,10 +97,14 @@ public partial class PhotoItemViewModel : ObservableObject
     {
         Id = Id,
         FileName = FileName,
-        Tipo = Tipo,
+        Tipo = IsSatelliteMap ? PhotoTipoOpzioni.PanoramicaSatellitare : Tipo,
         Descrizione = Descrizione,
         RotationDegrees = RotationDegrees,
-        SortIndex = SortIndex
+        SortIndex = SortIndex,
+        IsSatelliteMap = IsSatelliteMap,
+        MapLayer = GoogleMapLayer.Normalize(MapLayer),
+        MapLat = MapLat,
+        MapLon = MapLon
     };
 
     public void RotateClockwise()
@@ -84,6 +125,23 @@ public partial class PhotoItemViewModel : ObservableObject
         Preview = ImageHelper.ApplyRotation(source, RotationDegrees);
     }
 
+    public void ReplaceImageFile(string newPath)
+    {
+        FullPath = newPath;
+        FileName = Path.GetFileName(newPath);
+        RefreshPreview();
+    }
+
     partial void OnDescrizioneChanged(string value) { }
     partial void OnTipoChanged(string value) { }
+
+    partial void OnMapLayerChanged(string value)
+    {
+        if (!IsSatelliteMap)
+            return;
+        // Solo se abbiamo le coordinate: altrimenti non possiamo riscaricare i tile.
+        if (MapLat is null || MapLon is null)
+            return;
+        SatelliteLayerReloadRequested?.Invoke(this);
+    }
 }

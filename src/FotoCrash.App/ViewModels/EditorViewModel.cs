@@ -1,5 +1,6 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,8 +17,11 @@ public partial class EditorViewModel : ObservableObject
     private readonly ProjectLibrary _library;
     private readonly SettingsStore _settingsStore;
     private readonly DocxGenerator _docxGenerator;
+    private readonly SatelliteMapService _satelliteMap = new();
     private string? _tempExtractFolder;
     private bool _suppressDirty;
+    private bool _satelliteBusy;
+    private bool _syncingContenuto;
 
     public event Action? RequestGoHome;
     public event Action? RequestOpenSettings;
@@ -29,6 +33,14 @@ public partial class EditorViewModel : ObservableObject
     [ObservableProperty] private DocumentKind _kind = DocumentKind.Descrittivo;
     [ObservableProperty] private string _oggetto = string.Empty;
     [ObservableProperty] private string _descrizione = string.Empty;
+    [ObservableProperty] private DateTime? _sinistroDataEvento;
+    [ObservableProperty] private string _sinistroOre = string.Empty;
+    [ObservableProperty] private string _sinistroVia = string.Empty;
+    [ObservableProperty] private string _sinistroRifTipo = "nr.";
+    [ObservableProperty] private string _sinistroRifValore = string.Empty;
+    [ObservableProperty] private string _sinistroComune = string.Empty;
+    [ObservableProperty] private string _sinistroDispositivo = "tablet Samsung Galaxy (odino)";
+    [ObservableProperty] private string _sinistroPattuglia = string.Empty;
     [ObservableProperty] private string _luogo = string.Empty;
     [ObservableProperty] private DateTime _data = DateTime.Today;
     [ObservableProperty] private string _nrFascicolo = string.Empty;
@@ -44,6 +56,7 @@ public partial class EditorViewModel : ObservableObject
 
     public ObservableCollection<PhotoItemViewModel> Photos { get; } = new();
     public VerbaleViewModel Verbale { get; } = new();
+    public MisurazioniViewModel Misurazioni { get; } = new();
     public int[] FotoPerPaginaOptions { get; } = [1, 2, 3, 4];
     public VerbaleTipoOption[] VerbaleTipoOptions { get; } =
     [
@@ -53,6 +66,40 @@ public partial class EditorViewModel : ObservableObject
     ];
 
     public const string PersonalizzaTu = VerbaleViewModel.PersonalizzaTu;
+
+    /// <summary>Opzioni OGGETTO frontespizio (fascicolo sinistri / Descrittivo).</summary>
+    public string[] OggettoSinistroOptions { get; } =
+    [
+        "Rapporto Sinistro stradale con feriti",
+        "Rapporto Sinistro stradale senza feriti",
+        "Rapporto Sinistro stradale con prognosi riservata"
+    ];
+
+    /// <summary>Testo guida «Descrizione contenuto» con blank da compilare (legacy / preview vuota).</summary>
+    public const string DescrizioneContenutoPlaceholderDescrittivo =
+        "avvenuto in data ______ ore ____ in via ______ nr./km ______ del comune di ______, è stata utilizzata fotocamera del tablet Samsung Galaxy (odino) in uso alla pattuglia";
+
+    public string[] SinistroRifTipoOptions { get; } = ["nr.", "km"];
+
+    public string[] SinistroDispositivoOptions { get; } = WithPersonalizza(
+        "tablet Samsung Galaxy (odino)",
+        "smartphone Samsung Galaxy",
+        "fotocamera digitale",
+        "bodycam",
+        "dashcam",
+        "tablet",
+        "smartphone");
+
+    public string[] SinistroPattugliaOptions { get; } = WithPersonalizza(
+        "Radiomobile",
+        "Appiedata",
+        "Normale",
+        "Sciolta",
+        "CC Sammichele di Bari",
+        "CC Acquaviva delle Fonti",
+        "CC Gioia del Colle",
+        "CC Casamassima",
+        "CC Turi");
 
     public string[] TipoAttoOptions { get; } =
     [
@@ -586,6 +633,7 @@ public partial class EditorViewModel : ObservableObject
         _settingsStore = settingsStore;
         _docxGenerator = docxGenerator;
         Photos.CollectionChanged += PhotosOnCollectionChanged;
+        Misurazioni.Changed += MarkDirty;
         Verbale.PropertyChanged += (_, e) =>
         {
             MarkDirty();
@@ -622,8 +670,20 @@ public partial class EditorViewModel : ObservableObject
         ProjectPath = null;
         ProjectName = "Nuovo progetto";
         Kind = kind;
-        Oggetto = string.Empty;
-        Descrizione = string.Empty;
+        if (kind == DocumentKind.Descrittivo)
+        {
+            Oggetto = OggettoSinistroOptions[0];
+            ClearSinistroContenutoFields();
+            SinistroDataEvento = DateTime.Today;
+            SinistroDispositivo = "tablet Samsung Galaxy (odino)";
+            SyncDescrizioneContenutoFromFields();
+        }
+        else
+        {
+            Oggetto = string.Empty;
+            Descrizione = string.Empty;
+            ClearSinistroContenutoFields();
+        }
         Luogo = string.Empty;
         Data = DateTime.Today;
         NrFascicolo = string.Empty;
@@ -634,6 +694,7 @@ public partial class EditorViewModel : ObservableObject
         InserisciVerbale = false;
         VerbaleTipo = VerbaleTipo.Nessuno;
         Verbale.Reset();
+        Misurazioni.Reset();
         FotoPerPagina = 1;
         Photos.Clear();
         SelectedPhoto = null;
@@ -660,6 +721,7 @@ public partial class EditorViewModel : ObservableObject
             Kind = data.Kind;
             Oggetto = data.Oggetto;
             Descrizione = data.Descrizione;
+            LoadSinistroContenutoFields(data);
             Luogo = data.Luogo;
             Data = data.Data == default ? DateTime.Today : data.Data;
             NrFascicolo = data.NrFascicolo;
@@ -672,14 +734,29 @@ public partial class EditorViewModel : ObservableObject
                 ? data.VerbaleTipo
                 : (data.InserisciVerbale ? VerbaleTipo.DispositivoConsegnato : VerbaleTipo.Nessuno);
             Verbale.Load(data.Verbale);
+            Misurazioni.Load(data.Misurazioni);
             FotoPerPagina = data.FotoPerPagina is 1 or 2 or 3 or 4 ? data.FotoPerPagina : 1;
             Photos.Clear();
             foreach (var p in data.Photos.OrderBy(x => x.SortIndex))
             {
                 if (!map.TryGetValue(p.Id, out var filePath) || !File.Exists(filePath))
                     continue;
-                Photos.Add(new PhotoItemViewModel(
-                    p.Id, filePath, p.Descrizione, p.RotationDegrees, p.SortIndex, p.Tipo, Kind));
+                var photoVm = new PhotoItemViewModel(
+                    p.Id,
+                    filePath,
+                    p.Descrizione,
+                    p.RotationDegrees,
+                    p.SortIndex,
+                    p.Tipo,
+                    Kind,
+                    isSatelliteMap: p.IsSatelliteMap
+                                    || string.Equals(p.Tipo, PhotoTipoOpzioni.PanoramicaSatellitare, StringComparison.OrdinalIgnoreCase),
+                    mapLayer: p.MapLayer,
+                    mapLat: p.MapLat,
+                    mapLon: p.MapLon);
+                if (photoVm.IsSatelliteMap)
+                    photoVm.SatelliteLayerReloadRequested += OnPhotoMapLayerChanged;
+                Photos.Add(photoVm);
             }
 
             SelectedPhoto = Photos.FirstOrDefault();
@@ -751,6 +828,110 @@ public partial class EditorViewModel : ObservableObject
         StatusMessage = added == 0
             ? "Nessuna foto importata"
             : $"Aggiunte {added} foto (formato {ImageHelper.StandardWidth}×{ImageHelper.StandardHeight})";
+    }
+
+    /// <summary>
+    /// Aggiunge una foto «Panoramica satellitare» da via/nr|km e comune
+    /// solo da Dettagli contenuto (non dal luogo di protocollazione).
+    /// </summary>
+    [RelayCommand]
+    private async Task AddSatellitePanoramaAsync()
+    {
+        if (_satelliteBusy)
+            return;
+
+        if (!SinistroAddressParser.TryBuildQueryFromFields(
+                SinistroVia, SinistroRifTipo, SinistroRifValore, SinistroComune,
+                out var query, out var label)
+            && !SinistroAddressParser.TryBuildQueryFromDettagli(Descrizione, out query, out label))
+        {
+            MessageBox.Show(
+                "Compila nei Dettagli contenuto: Via, nr./km e Comune (select dedicate).\n" +
+                "Il luogo di protocollazione non viene usato per la mappa.",
+                "PhotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        _satelliteBusy = true;
+        StatusMessage = $"Mappa Google: cerco «{query}»…";
+        try
+        {
+            var geo = await _satelliteMap.GeocodeAsync(query).ConfigureAwait(true);
+            var layer = GoogleMapLayer.Satellite;
+            StatusMessage = $"Mappa Google ({GoogleMapLayer.LabelFor(layer)}): scarico…";
+
+            AppPaths.EnsureDirectories();
+            var dest = Path.Combine(AppPaths.ImportsDirectory, $"{Guid.NewGuid():N}.jpg");
+            await _satelliteMap.DownloadSatelliteJpegAsync(geo.Lat, geo.Lon, dest, layer)
+                .ConfigureAwait(true);
+
+            var item = new PhotoItemViewModel(
+                Guid.NewGuid().ToString("N"),
+                dest,
+                descrizione: string.IsNullOrWhiteSpace(label) ? geo.DisplayName : label,
+                sortIndex: Photos.Count,
+                tipo: PhotoTipoOpzioni.PanoramicaSatellitare,
+                kind: Kind,
+                isSatelliteMap: true,
+                mapLayer: layer,
+                mapLat: geo.Lat,
+                mapLon: geo.Lon);
+            item.SatelliteLayerReloadRequested += OnPhotoMapLayerChanged;
+            Photos.Add(item);
+            Reindex();
+            SelectedPhoto = item;
+            MarkDirty();
+            StatusMessage = "Aggiunta panoramica satellitare (livelli Google Maps)";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Errore mappa Google";
+            MessageBox.Show(
+                $"Impossibile caricare la mappa:\n{ex.Message}",
+                "PhotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _satelliteBusy = false;
+        }
+    }
+
+    private async void OnPhotoMapLayerChanged(PhotoItemViewModel photo)
+    {
+        if (!photo.IsSatelliteMap || photo.MapLat is null || photo.MapLon is null || _satelliteBusy)
+            return;
+
+        _satelliteBusy = true;
+        var layer = GoogleMapLayer.Normalize(photo.MapLayer);
+        StatusMessage = $"Aggiorno mappa: {GoogleMapLayer.LabelFor(layer)}…";
+        try
+        {
+            AppPaths.EnsureDirectories();
+            var dest = Path.Combine(AppPaths.ImportsDirectory, $"{Guid.NewGuid():N}.jpg");
+            await _satelliteMap.DownloadSatelliteJpegAsync(
+                    photo.MapLat.Value, photo.MapLon.Value, dest, layer)
+                .ConfigureAwait(true);
+            photo.ReplaceImageFile(dest);
+            MarkDirty();
+            StatusMessage = $"Mappa aggiornata: {GoogleMapLayer.LabelFor(layer)}";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Errore aggiornamento livello mappa";
+            MessageBox.Show(
+                $"Impossibile aggiornare il livello Google Maps:\n{ex.Message}",
+                "PhotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _satelliteBusy = false;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
@@ -1044,6 +1225,14 @@ public partial class EditorViewModel : ObservableObject
             Kind = Kind,
             Oggetto = Oggetto,
             Descrizione = Descrizione,
+            SinistroDataEvento = SinistroDataEvento,
+            SinistroOre = SinistroOre,
+            SinistroVia = SinistroVia,
+            SinistroRifTipo = SinistroRifTipo,
+            SinistroRifValore = SinistroRifValore,
+            SinistroComune = SinistroComune,
+            SinistroDispositivo = SinistroDispositivo,
+            SinistroPattuglia = SinistroPattuglia,
             Luogo = Luogo,
             Data = Data,
             NrFascicolo = NrFascicolo,
@@ -1055,6 +1244,7 @@ public partial class EditorViewModel : ObservableObject
             VerbaleTipo = VerbaleTipo,
             Verbale = Verbale.ToData(),
             FotoPerPagina = FotoPerPagina is 1 or 2 or 3 or 4 ? FotoPerPagina : 1,
+            Misurazioni = Misurazioni.ToData(),
             Photos = Photos.Select(p => p.ToData()).ToList()
         };
     }
@@ -1148,6 +1338,54 @@ public partial class EditorViewModel : ObservableObject
     partial void OnProjectNameChanged(string value) => MarkDirty();
     partial void OnOggettoChanged(string value) => MarkDirty();
     partial void OnDescrizioneChanged(string value) => MarkDirty();
+    partial void OnSinistroDataEventoChanged(DateTime? value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
+    partial void OnSinistroOreChanged(string value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
+    partial void OnSinistroViaChanged(string value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
+    partial void OnSinistroRifTipoChanged(string value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
+    partial void OnSinistroRifValoreChanged(string value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
+    partial void OnSinistroComuneChanged(string value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
+    partial void OnSinistroDispositivoChanged(string value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
+    partial void OnSinistroPattugliaChanged(string value)
+    {
+        SyncDescrizioneContenutoFromFields();
+        MarkDirty();
+    }
+
     partial void OnLuogoChanged(string value) => MarkDirty();
     partial void OnDataChanged(DateTime value) => MarkDirty();
     partial void OnNrFascicoloChanged(string value) => MarkDirty();
@@ -1287,6 +1525,120 @@ public partial class EditorViewModel : ObservableObject
         return win.ShowDialog() == true ? result : null;
     }
 
+    private void ClearSinistroContenutoFields()
+    {
+        _syncingContenuto = true;
+        try
+        {
+            SinistroDataEvento = null;
+            SinistroOre = string.Empty;
+            SinistroVia = string.Empty;
+            SinistroRifTipo = "nr.";
+            SinistroRifValore = string.Empty;
+            SinistroComune = string.Empty;
+            SinistroDispositivo = "tablet Samsung Galaxy (odino)";
+            SinistroPattuglia = string.Empty;
+        }
+        finally
+        {
+            _syncingContenuto = false;
+        }
+    }
+
+    private void LoadSinistroContenutoFields(FotoCrashProjectData data)
+    {
+        _syncingContenuto = true;
+        try
+        {
+            var hasStructured =
+                data.SinistroDataEvento is not null
+                || !string.IsNullOrWhiteSpace(data.SinistroOre)
+                || !string.IsNullOrWhiteSpace(data.SinistroVia)
+                || !string.IsNullOrWhiteSpace(data.SinistroComune)
+                || !string.IsNullOrWhiteSpace(data.SinistroRifValore)
+                || !string.IsNullOrWhiteSpace(data.SinistroDispositivo)
+                || !string.IsNullOrWhiteSpace(data.SinistroPattuglia);
+
+            if (hasStructured)
+            {
+                SinistroDataEvento = data.SinistroDataEvento;
+                SinistroOre = data.SinistroOre ?? string.Empty;
+                SinistroVia = data.SinistroVia ?? string.Empty;
+                var rif = string.IsNullOrWhiteSpace(data.SinistroRifTipo) ? "nr." : data.SinistroRifTipo.Trim();
+                SinistroRifTipo = rif.StartsWith("km", StringComparison.OrdinalIgnoreCase) ? "km" : "nr.";
+                SinistroRifValore = data.SinistroRifValore ?? string.Empty;
+                SinistroComune = data.SinistroComune ?? string.Empty;
+                SinistroDispositivo = string.IsNullOrWhiteSpace(data.SinistroDispositivo)
+                    ? "tablet Samsung Galaxy (odino)"
+                    : data.SinistroDispositivo;
+                SinistroPattuglia = data.SinistroPattuglia ?? string.Empty;
+            }
+            else if (data.Kind == DocumentKind.Descrittivo && !string.IsNullOrWhiteSpace(data.Descrizione))
+            {
+                SinistroAddressParser.TryParseIntoFields(
+                    data.Descrizione,
+                    out var d, out var ore, out var via, out var rifTipo, out var rifVal, out var comune);
+                SinistroDataEvento = d;
+                SinistroOre = ore;
+                SinistroVia = via;
+                SinistroRifTipo = rifTipo;
+                SinistroRifValore = rifVal;
+                SinistroComune = comune;
+                SinistroDispositivo = "tablet Samsung Galaxy (odino)";
+                SinistroPattuglia = string.Empty;
+            }
+            else
+            {
+                SinistroDataEvento = null;
+                SinistroOre = string.Empty;
+                SinistroVia = string.Empty;
+                SinistroRifTipo = "nr.";
+                SinistroRifValore = string.Empty;
+                SinistroComune = string.Empty;
+                SinistroDispositivo = "tablet Samsung Galaxy (odino)";
+                SinistroPattuglia = string.Empty;
+            }
+        }
+        finally
+        {
+            _syncingContenuto = false;
+        }
+
+        if (data.Kind == DocumentKind.Descrittivo)
+            SyncDescrizioneContenutoFromFields();
+    }
+
+    /// <summary>Compone il testo Word «Descrizione contenuto» dai campi select.</summary>
+    private void SyncDescrizioneContenutoFromFields()
+    {
+        if (_syncingContenuto || Kind != DocumentKind.Descrittivo)
+            return;
+
+        static string BlankOr(string? value, string blank) =>
+            string.IsNullOrWhiteSpace(value)
+            || value.Contains(PersonalizzaTu, StringComparison.OrdinalIgnoreCase)
+                ? blank
+                : value.Trim();
+
+        var dataTxt = SinistroDataEvento is { } dt
+            ? dt.ToString("dd.MM.yyyy")
+            : "______";
+        var oreRaw = BlankOr(SinistroOre, "____");
+        var oreTxt = oreRaw == "____" ? oreRaw : oreRaw.Replace(':', '.');
+        var viaTxt = BlankOr(SinistroVia, "______");
+        var rifTipo = string.IsNullOrWhiteSpace(SinistroRifTipo) ? "nr." : SinistroRifTipo.Trim();
+        if (rifTipo.Contains("nr./km", StringComparison.OrdinalIgnoreCase))
+            rifTipo = "nr.";
+        var rifVal = BlankOr(SinistroRifValore, "______");
+        var comuneTxt = BlankOr(SinistroComune, "______");
+        var dispositivo = BlankOr(SinistroDispositivo, "tablet Samsung Galaxy (odino)");
+        var pattuglia = BlankOr(SinistroPattuglia, string.Empty);
+        var pattugliaTail = string.IsNullOrEmpty(pattuglia) ? string.Empty : " " + pattuglia;
+
+        Descrizione =
+            $"avvenuto in data {dataTxt} ore {oreTxt} circa in via {viaTxt} {rifTipo} {rifVal} del comune di {comuneTxt}, " +
+            $"è stata utilizzata fotocamera del {dispositivo} in uso alla pattuglia{pattugliaTail}";
+    }
     private void CleanupTemp()
     {
         if (_tempExtractFolder is null)

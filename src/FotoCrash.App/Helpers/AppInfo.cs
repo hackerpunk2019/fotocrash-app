@@ -9,7 +9,10 @@ public static class AppInfo
     public const string Developer = "PhD Curzi F.L";
     public const string SupportEmail = "serafin654@proton.me";
     public const string RepositoryUrl = "https://github.com/hackerpunk2019/fotocrash-app";
+    /// <summary>Pagina download (ZIP/RAR portable), non il codice sorgente.</summary>
     public const string ReleasesUrl = "https://github.com/hackerpunk2019/fotocrash-app/releases";
+    /// <summary>Etichetta UI accanto al link Releases dopo ogni commit/fix.</summary>
+    public const string UpdateFixLabel = "Update fix";
     public const string LicenseName = "Edizione Base gratuita + modulo Premium a chiave";
     public const string LicenseSummary =
         "Edizione Base (freeware): fascicolo fotografico sinistri. " +

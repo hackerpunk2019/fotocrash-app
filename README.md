@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hackerpunk2019/fotocrash-app/releases">Scarica ultima Release</a>
+  <a href="https://github.com/hackerpunk2019/fotocrash-app/releases"><strong>Update fix</strong> · Scarica ultima Release (ZIP/RAR)</a>
   ·
   <a href="CREDITS.md">Crediti</a>
   ·
@@ -29,7 +29,7 @@
 | **Supporto / chiavi** | serafin654@proton.me |
 | **Licenza** | Edizione Base gratuita + modulo Premium a chiave |
 | **Repository** | https://github.com/hackerpunk2019/fotocrash-app |
-| **Aggiornamenti** | https://github.com/hackerpunk2019/fotocrash-app/releases |
+| **Update fix / download** | https://github.com/hackerpunk2019/fotocrash-app/releases |
 
 Dettaglio completo: [CREDITS.md](CREDITS.md) · testo legale: [LICENSE](LICENSE).
 

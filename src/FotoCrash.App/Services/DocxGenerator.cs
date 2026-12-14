@@ -86,7 +86,7 @@ public sealed class DocxGenerator
                 InsertBeforeFinalSectPr(masterBody, new AltChunk { Id = chunkId });
             }
 
-            // Header unico = solo n. pagina (logo/caserma restano nel corpo di ogni pezzo).
+            // Header unico del master = logo + caserma + n. pagina (si ripete su tutte le pagine).
             EnsureFascicoloSectionsHaveHeader(masterPart, settings, verbaleEmptyHeaderIds: new HashSet<string>(StringComparer.Ordinal));
             masterPart.Document.Save();
         }
@@ -124,6 +124,16 @@ public sealed class DocxGenerator
             });
 
             AppendFotoPages(pages, ordered, perPage, singlePageTemplate: "FFD_Fascicolo1IMGPag.docx");
+
+            if (project.Misurazioni?.Includi == true)
+            {
+                pages.Add(new PageSpec
+                {
+                    TemplateFile = "FFD_Frontespizio.docx",
+                    SlotPhotos = Array.Empty<(PhotoItemData, string)>(),
+                    IsMisurazioni = true
+                });
+            }
         }
         else
         {
@@ -1327,6 +1337,21 @@ public sealed class DocxGenerator
 
         var logoPath = AppPaths.ResolveLogoPath(settings.HeaderImagePath);
 
+        if (page.IsMisurazioni)
+        {
+            if (main.Document.Body is not null)
+            {
+                ClearBodyContentKeepSectPr(main.Document.Body);
+                ApplyFascicoloHeader(main, settings, logoPath);
+                EnsureFascicoloBodyLetterhead(main, settings, logoPath);
+                AppendMisurazioniBody(main.Document.Body, project.Misurazioni ?? new MisurazioniDati());
+                NormalizeBodyFonts(main.Document.Body);
+            }
+
+            main.Document.Save();
+            return;
+        }
+
         if (page.StandaloneNoFascicoloHeader)
         {
             var v = project.Verbale ?? new VerbaleDati();
@@ -1361,8 +1386,7 @@ public sealed class DocxGenerator
         }
         else
         {
-            // Fascicolo fotografico: UN solo logo+caserma centrati nel corpo.
-            // Header = solo numero pagina (niente secondo logo).
+            // Fascicolo: logo+caserma nell'header (ogni pagina). Corpo = solo strip del template.
             ApplyFascicoloHeader(main, settings, logoPath);
             EnsureFascicoloBodyLetterhead(main, settings, logoPath);
             CenterFascicoloLeadingTitles(main.Document?.Body);
@@ -1802,6 +1826,111 @@ public sealed class DocxGenerator
         return string.IsNullOrWhiteSpace(name) ? "Fascicolo" : name.Trim();
     }
 
+    private static void ClearBodyContentKeepSectPr(Body body)
+    {
+        foreach (var child in body.Elements().ToList())
+        {
+            if (child is SectionProperties)
+                continue;
+            child.Remove();
+        }
+    }
+
+    /// <summary>
+    /// Corpo pagina rilievo misure: punti A/B/C/D × indice, TE, A–B, A–TE, B–TE, PPU, carreggiata.
+    /// Metri vuoti → riga sottolineata da compilare a mano.
+    /// </summary>
+    private static void AppendMisurazioniBody(Body body, MisurazioniDati m)
+    {
+        var sect = body.Elements<SectionProperties>().LastOrDefault();
+
+        void Add(OpenXmlElement el)
+        {
+            if (sect is null)
+                body.AppendChild(el);
+            else
+                body.InsertBefore(el, sect);
+        }
+
+        static string MetriOBlank(string? raw) =>
+            FotoCrash.App.ViewModels.MisurazioniViewModel.FormatMetriMt(raw);
+
+        static Paragraph Line(string text, bool bold = false, JustificationValues? jc = null, string after = "120")
+        {
+            var rPr = new RunProperties(
+                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" },
+                new FontSize { Val = "22" },
+                new FontSizeComplexScript { Val = "22" });
+            if (bold)
+            {
+                rPr.AppendChild(new Bold());
+                rPr.AppendChild(new BoldComplexScript());
+            }
+
+            var pPr = new ParagraphProperties(
+                new SpacingBetweenLines { After = after, Line = "276", LineRule = LineSpacingRuleValues.Auto });
+            if (jc is not null)
+                pPr.Justification = new Justification { Val = jc.Value };
+
+            return new Paragraph(
+                pPr,
+                new Run(rPr, new Text(text) { Space = SpaceProcessingModeValues.Preserve }));
+        }
+
+        Add(Line("RILIEVO MISURE", bold: true, jc: JustificationValues.Center, after: "160"));
+        Add(Line("LEGENDA", bold: true, after: "80"));
+        Add(Line("A, B, C, D = punti di riferimento (con indice, es. A1, B2)", after: "40"));
+        Add(Line($"{MisurazioniDati.TeLabel} = {MisurazioniDati.TeDescrizione}", after: "40"));
+        Add(Line("A – B = distanza tra i punti A e B", after: "40"));
+        Add(Line("A – TE / B – TE = distanza dal punto A/B alle tracce ematiche", after: "40"));
+        Add(Line("PPU = presunto punto d'urto", after: "40"));
+        Add(Line("PS(A) / PS(B) = posizione statica veicolo A / veicolo B", after: "40"));
+        Add(Line("PPU – PS(A) / PPU – PS(B) = distanza dal PPU alla posizione statica del veicolo", after: "200"));
+
+        // A1…An, B1…Bn, C1…Cn, D1…Dn con valori mt dal modulo (decimali).
+        void AddSerie(char lettera, int finoA, IReadOnlyList<string>? metri)
+        {
+            var n = Math.Clamp(finoA, 1, 20);
+            for (var i = 1; i <= n; i++)
+            {
+                var val = metri is not null && i - 1 < metri.Count ? metri[i - 1] : null;
+                Add(Line($"{lettera}{i}  =  {MetriOBlank(val)}", after: "120"));
+            }
+        }
+
+        AddSerie('A', m.A, m.MetriA);
+        AddSerie('B', m.B, m.MetriB);
+        AddSerie('C', m.C, m.MetriC);
+        AddSerie('D', m.D, m.MetriD);
+        Add(Line(string.Empty, after: "80"));
+
+        Add(Line($"A – B  =  {MetriOBlank(m.AbMetri)}", after: "160"));
+        Add(Line($"A – TE  =  {MetriOBlank(m.ATeMetri)}", after: "160"));
+        Add(Line($"B – TE  =  {MetriOBlank(m.BTeMetri)}", after: "160"));
+        Add(Line($"PPU – PS(A)  =  {MetriOBlank(m.PpuAMetri)}", after: "160"));
+        Add(Line($"PPU – PS(B)  =  {MetriOBlank(m.PpuBMetri)}", after: "240"));
+
+        var tipo = string.IsNullOrWhiteSpace(m.CarreggiataTipo)
+            ? MisurazioniDati.CarreggiataBanchina
+            : m.CarreggiataTipo.Trim();
+        Add(Line($"{tipo} su {m.EtichettaCarreggiataSu}  =  {MetriOBlank(m.CarreggiataMetri)}", after: "200"));
+
+        if (m.SegniFrenataScarrocciamento)
+        {
+            Add(Line(
+                $"Segni di frenata/scarrocciamento  =  {MetriOBlank(m.FrenataScarrocciamentoMetri)}",
+                after: "200"));
+        }
+        else
+        {
+            Add(Line("Segni di frenata/scarrocciamento: no", after: "200"));
+        }
+
+        Add(Line(
+            "Nota: le misure vuote («________ mt») vanno integrate a mano; i decimali sono in formato 0,00 mt.",
+            after: "80"));
+    }
+
     /// <summary>Inserisce un nodo subito prima del sectPr finale del body (se presente).</summary>
     private static void InsertBeforeFinalSectPr(Body body, OpenXmlElement element)
     {
@@ -1948,7 +2077,7 @@ public sealed class DocxGenerator
     }
 
     /// <summary>
-    /// Header fascicolo: solo numero pagina. Logo+caserma stanno nel corpo (un'unica volta, centrati).
+    /// Header fascicolo ripetuto su ogni pagina: logo + caserma + numero pagina.
     /// </summary>
     private static void ApplyFascicoloHeader(MainDocumentPart main, AppSettings settings, string? logoPath)
     {
@@ -1976,14 +2105,77 @@ public sealed class DocxGenerator
             sect.GetFirstChild<TitlePage>()?.Remove();
         }
 
-        // Niente logo/caserma in header → evita doppioni rispetto al letterhead nel corpo.
-        headerPart.Header = new Header(
-            new Paragraph(
-                new ParagraphProperties(new Justification { Val = JustificationValues.Right }),
-                new Run(new Text("Pagina ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" PAGE ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+        // Stessa header su tutte le pagine (niente First Page diversa).
+        foreach (var sect in main.Document.Body.Descendants<SectionProperties>())
+            sect.GetFirstChild<TitlePage>()?.Remove();
+
+        var children = new List<OpenXmlElement>();
+
+        if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
+        {
+            try
+            {
+                var (cx, cy) = LogoExtents(logoPath, maxCm: 2.2);
+                // Media sotto MainDocumentPart; relationship dall'header (evita /media/ a root).
+                var part = main.AddImagePart(GetImagePartType(logoPath));
+                using (var stream = File.OpenRead(logoPath))
+                    part.FeedData(stream);
+                var relId = headerPart.CreateRelationshipToPart(part);
+                children.Add(new Paragraph(
+                    new ParagraphProperties(
+                        new Justification { Val = JustificationValues.Center },
+                        new SpacingBetweenLines { After = "60", Before = "0" }),
+                    new Run(CreateImageElement(relId, "headerLogo", cx, cy))));
+            }
+            catch
+            {
+                /* logo header non critico */
+            }
+        }
+
+        var firstSede = true;
+        foreach (var raw in new[]
+                 {
+                     settings.TimbroLineareRiga1,
+                     settings.TimbroLineareRiga2,
+                     settings.TimbroLineareRiga3,
+                     settings.TimbroLineareRiga4
+                 })
+        {
+            var line = (raw ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+
+            var rPr = new RunProperties(
+                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" },
+                new FontSize { Val = firstSede ? "20" : "16" },
+                new FontSizeComplexScript { Val = firstSede ? "20" : "16" });
+            if (firstSede)
+                rPr.AppendChild(new Bold());
+
+            children.Add(new Paragraph(
+                new ParagraphProperties(
+                    new Justification { Val = JustificationValues.Center },
+                    new SpacingBetweenLines
+                    {
+                        After = firstSede ? "20" : "0",
+                        Line = "220",
+                        LineRule = LineSpacingRuleValues.Auto
+                    }),
+                new Run(rPr, new Text(line) { Space = SpaceProcessingModeValues.Preserve })));
+            firstSede = false;
+        }
+
+        children.Add(new Paragraph(
+            new ParagraphProperties(
+                new Justification { Val = JustificationValues.Right },
+                new SpacingBetweenLines { Before = "40", After = "0" }),
+            new Run(new Text("Pagina ") { Space = SpaceProcessingModeValues.Preserve }),
+            new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+            new Run(new FieldCode(" PAGE ") { Space = SpaceProcessingModeValues.Preserve }),
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+
+        headerPart.Header = new Header(children.ToArray());
         headerPart.Header.Save();
 
         ReplaceTextEverywhere(main, "{<HeaderLogo>}", string.Empty);
@@ -2027,7 +2219,7 @@ public sealed class DocxGenerator
     }
 
     /// <summary>
-    /// Unico blocco logo + caserma centrato in cima al corpo (niente doppio logo in header).
+    /// Rimuove logo/caserma del template dal corpo: restano solo nell'header (niente doppioni).
     /// </summary>
     private static void EnsureFascicoloBodyLetterhead(
         MainDocumentPart main,
@@ -2038,11 +2230,8 @@ public sealed class DocxGenerator
             return;
 
         var body = main.Document.Body;
-        if (body.Descendants<BookmarkStart>()
-            .Any(b => string.Equals(b.Name?.Value, "LETTERHEAD_PHOTOCRASH", StringComparison.Ordinal)))
-            return;
 
-        // Togli logo/caserma/vuoti in testa dal template (evita doppio logo e titoli spostati).
+        // Togli logo/caserma/vuoti in testa dal template (logo+caserma sono nell'header).
         while (true)
         {
             var first = body.Elements().FirstOrDefault();
@@ -2054,14 +2243,12 @@ public sealed class DocxGenerator
                              || p.Descendants().Any(e => e.LocalName is "pict" or "object");
             var jc = p.ParagraphProperties?.Justification?.Val?.Value;
 
-            // Logo o emblema VML del template in cima → fuori, lo riscriviamo noi centrato.
             if (hasDrawing && string.IsNullOrEmpty(text))
             {
                 p.Remove();
                 continue;
             }
 
-            // Righe caserma già presenti nel template (prima del titolo FASCICOLO).
             var looksLikeCaserma =
                 !string.IsNullOrEmpty(text)
                 && text.Length <= 80
@@ -2089,82 +2276,20 @@ public sealed class DocxGenerator
             break;
         }
 
-        var anchor = body.Elements().FirstOrDefault(e => e is Paragraph or Table);
-        if (anchor is null)
-            return;
-
-        OpenXmlElement? last = null;
-        void Insert(OpenXmlElement el)
+        // Pagina misurazioni (corpo vuoto): serve almeno un paragrafo ancora.
+        var sect = body.Elements<SectionProperties>().LastOrDefault();
+        var hasContent = body.Elements().Any(e => e is Paragraph or Table);
+        if (!hasContent)
         {
-            if (last is null) anchor.InsertBeforeSelf(el);
-            else last.InsertAfterSelf(el);
-            last = el;
+            var anchor = new Paragraph();
+            if (sect is null)
+                body.AppendChild(anchor);
+            else
+                body.InsertBefore(anchor, sect);
         }
 
-        if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
-        {
-            try
-            {
-                var (cx, cy) = LogoExtents(logoPath, maxCm: 2.4);
-                var part = main.AddImagePart(GetImagePartType(logoPath));
-                using (var stream = File.OpenRead(logoPath))
-                    part.FeedData(stream);
-                var relId = main.GetIdOfPart(part);
-                Insert(new Paragraph(
-                    new ParagraphProperties(
-                        new Justification { Val = JustificationValues.Center },
-                        new SpacingBetweenLines { After = "80" }),
-                    new Run(CreateImageElement(relId, "bodyLogo", cx, cy))));
-            }
-            catch
-            {
-                /* ignore */
-            }
-        }
-
-        var firstSede = true;
-        foreach (var raw in new[]
-                 {
-                     settings.TimbroLineareRiga1,
-                     settings.TimbroLineareRiga2,
-                     settings.TimbroLineareRiga3,
-                     settings.TimbroLineareRiga4
-                 })
-        {
-            var line = (raw ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
-
-            var rPr = new RunProperties(
-                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" },
-                new FontSize { Val = firstSede ? "22" : "18" },
-                new FontSizeComplexScript { Val = firstSede ? "22" : "18" });
-            if (firstSede)
-                rPr.AppendChild(new Bold());
-
-            Insert(new Paragraph(
-                new ParagraphProperties(
-                    new Justification { Val = JustificationValues.Center },
-                    new SpacingBetweenLines
-                    {
-                        After = firstSede ? "40" : "20",
-                        Line = "240",
-                        LineRule = LineSpacingRuleValues.Auto
-                    }),
-                new Run(rPr, new Text(line) { Space = SpaceProcessingModeValues.Preserve })));
-            firstSede = false;
-        }
-
-        if (last is null)
-            return;
-
-        Insert(new Paragraph(
-            new ParagraphProperties(
-                new Justification { Val = JustificationValues.Center },
-                new SpacingBetweenLines { Before = "120", After = "160" }),
-            new Run(new Text(string.Empty))));
-        last.AppendChild(new BookmarkStart { Id = "9001", Name = "LETTERHEAD_PHOTOCRASH" });
-        last.AppendChild(new BookmarkEnd { Id = "9001" });
+        _ = settings;
+        _ = logoPath;
     }
 
     /// <summary>
@@ -2312,6 +2437,8 @@ public sealed class DocxGenerator
         public string? LegendaOverride { get; init; }
         public bool IncludeOperanti { get; init; }
         public bool StandaloneNoFascicoloHeader { get; init; }
+        /// <summary>Pagina rilievo misure (fascicolo sinistri).</summary>
+        public bool IsMisurazioni { get; init; }
         /// <summary>1/2/4: misura foto uniforme per il fascicolo (impostazione utente).</summary>
         public int PhotoLayoutSlots { get; init; }
     }

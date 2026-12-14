@@ -8,7 +8,7 @@
 | Sviluppatore | **PhD Curzi F.L** |
 | Supporto / chiavi | **serafin654@proton.me** |
 | Repository | https://github.com/hackerpunk2019/fotocrash-app |
-| Aggiornamenti | https://github.com/hackerpunk2019/fotocrash-app/releases |
+| Update fix / download | https://github.com/hackerpunk2019/fotocrash-app/releases |
 
 ## Licenza
 
