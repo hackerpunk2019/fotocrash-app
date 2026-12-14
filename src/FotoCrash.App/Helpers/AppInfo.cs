@@ -13,7 +13,7 @@ public static class AppInfo
     public const string LicenseName = "Edizione Base gratuita + modulo Premium a chiave";
     public const string LicenseSummary =
         "Edizione Base (freeware): fascicolo fotografico sinistri. " +
-        "Modulo Premium (danneggiamenti / verbali): chiave monouso intestata all'utente, validità 1 anno. " +
+        "Modulo Premium (fascicolo reati / verbali): chiave monouso intestata all'utente, validità 1 anno. " +
         "Richieste chiave (indicare e-mail/nominativo): " + SupportEmail + ". " +
         "Vietata la rivendita come prodotto a pagamento senza autorizzazione dell'autore.";
 

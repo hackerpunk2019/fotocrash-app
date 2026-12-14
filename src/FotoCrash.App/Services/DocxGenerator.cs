@@ -73,20 +73,21 @@ public sealed class DocxGenerator
 
             for (var i = 1; i < temps.Count; i++)
             {
+                // Un solo salto pagina, DENTRO il chunk (niente break/section orfani nel master → niente pp. 3/5/7 bianche).
+                PrepareTempDocumentForAltChunk(temps[i], prependPageBreak: true);
+
                 var chunkId = $"AltChunkId{altChunkId++}";
                 var chunkPart = masterPart.AddAlternativeFormatImportPart(
                     AlternativeFormatImportPartType.WordprocessingML, chunkId);
                 using (var fs = File.OpenRead(temps[i]))
                     chunkPart.FeedData(fs);
 
-                if (pages[i].StandaloneNoFascicoloHeader)
-                    AppendSectionBreakWithoutHeaders(masterPart, masterBody);
-                else
-                    masterBody.AppendChild(new Paragraph(new Run(new Break { Type = BreakValues.Page })));
-
-                masterBody.AppendChild(new AltChunk { Id = chunkId });
+                // Sempre prima del sectPr finale.
+                InsertBeforeFinalSectPr(masterBody, new AltChunk { Id = chunkId });
             }
 
+            // Header unico = solo n. pagina (logo/caserma restano nel corpo di ogni pezzo).
+            EnsureFascicoloSectionsHaveHeader(masterPart, settings, verbaleEmptyHeaderIds: new HashSet<string>(StringComparer.Ordinal));
             masterPart.Document.Save();
         }
         finally
@@ -111,9 +112,7 @@ public sealed class DocxGenerator
     {
         var pages = new List<PageSpec>();
         var ordered = photos.OrderBy(p => p.Data.SortIndex).ToList();
-        var perPage = project.Kind == DocumentKind.Identificativo
-            ? 1
-            : project.FotoPerPagina is 1 or 2 or 4 ? project.FotoPerPagina : 1;
+        var perPage = project.FotoPerPagina is 1 or 2 or 3 or 4 ? project.FotoPerPagina : 1;
 
         if (project.Kind == DocumentKind.Descrittivo)
         {
@@ -124,34 +123,7 @@ public sealed class DocxGenerator
                 IncludeOperanti = true
             });
 
-            // Pagine solo con foto reali: niente moduli Effige vuoti.
-            // Se avanzano 3 foto con layout a 4, spezza in 2+1.
-            var index = 0;
-            while (index < ordered.Count)
-            {
-                var left = ordered.Count - index;
-                var take = Math.Min(perPage, left);
-                if (perPage == 4 && take == 3)
-                    take = 2;
-
-                var slice = ordered.Skip(index).Take(take).ToList();
-                var template = slice.Count switch
-                {
-                    4 => "FFD_Fascicolo4IMGPag.docx",
-                    2 => "FFD_Fascicolo2IMGPag.docx",
-                    _ => "FFD_Fascicolo1IMGPag.docx"
-                };
-
-                pages.Add(new PageSpec
-                {
-                    TemplateFile = template,
-                    SlotPhotos = slice,
-                    StartIndex = index + 1,
-                    // Misura uniforme per tutto il fascicolo (impostazione "foto per pagina").
-                    PhotoLayoutSlots = perPage
-                });
-                index += take;
-            }
+            AppendFotoPages(pages, ordered, perPage, singlePageTemplate: "FFD_Fascicolo1IMGPag.docx");
         }
         else
         {
@@ -162,16 +134,8 @@ public sealed class DocxGenerator
                 IncludeOperanti = true
             });
 
-            for (var i = 0; i < ordered.Count; i++)
-            {
-                pages.Add(new PageSpec
-                {
-                    TemplateFile = "FFI_Fascicolo1IMGPag.docx",
-                    SlotPhotos = new[] { ordered[i] },
-                    StartIndex = i + 1,
-                    PhotoLayoutSlots = 1
-                });
-            }
+            // Stesso layout 1/2/3/4 del fascicolo sinistri (template multi-foto FFD riutilizzati).
+            AppendFotoPages(pages, ordered, perPage, singlePageTemplate: "FFI_Fascicolo1IMGPag.docx");
 
             pages.Add(new PageSpec
             {
@@ -207,6 +171,57 @@ public sealed class DocxGenerator
         }
 
         return pages;
+    }
+
+    /// <summary>
+    /// Pagine foto 1/2/3/4 per foglio. Layout 3 usa il modulo a 4 slot (4° vuoto rimosso).
+    /// Layout 4 con resto 3 → spezza in 2+1.
+    /// </summary>
+    private static void AppendFotoPages(
+        List<PageSpec> pages,
+        IReadOnlyList<(PhotoItemData Data, string Path)> ordered,
+        int perPage,
+        string singlePageTemplate)
+    {
+        var index = 0;
+        while (index < ordered.Count)
+        {
+            var left = ordered.Count - index;
+            var take = Math.Min(perPage, left);
+            if (perPage == 4 && take == 3)
+                take = 2;
+
+            var slice = ordered.Skip(index).Take(take).ToList();
+            var template = slice.Count switch
+            {
+                4 => "FFD_Fascicolo4IMGPag.docx",
+                3 => "FFD_Fascicolo4IMGPag.docx",
+                2 => "FFD_Fascicolo2IMGPag.docx",
+                _ => singlePageTemplate
+            };
+
+            // Misure uniformi: 3-per-pagina usa la griglia da 4.
+            var layoutSlots = perPage switch
+            {
+                3 => 4,
+                4 => 4,
+                2 => 2,
+                _ => 1
+            };
+            if (slice.Count == 1)
+                layoutSlots = 1;
+            else if (slice.Count == 2 && perPage != 3)
+                layoutSlots = 2;
+
+            pages.Add(new PageSpec
+            {
+                TemplateFile = template,
+                SlotPhotos = slice,
+                StartIndex = index + 1,
+                PhotoLayoutSlots = layoutSlots
+            });
+            index += take;
+        }
     }
 
     private static VerbaleTipo ResolveVerbaleTipo(FotoCrashProjectData project)
@@ -264,7 +279,7 @@ public sealed class DocxGenerator
             ? project.Data.ToString("MMMM", new System.Globalization.CultureInfo("it-IT"))
             : v.Mese;
 
-        textMap["{<tPersonaNome>}"] = v.PersonaNome ?? string.Empty;
+        textMap["{<tPersonaNome>}"] = FormatPersonName(v.PersonaNome);
         textMap["{<tPersonaNatoA>}"] = v.PersonaNatoA ?? string.Empty;
         textMap["{<tPersonaDataNascita>}"] = v.PersonaDataNascita ?? string.Empty;
         var indirizzoCivico = (v.PersonaIndirizzoCivico ?? string.Empty).Trim();
@@ -286,7 +301,7 @@ public sealed class DocxGenerator
         textMap["{<tDataVerbale>}"] = dataVerbale;
         textMap["{<tOraVerbale>}"] = v.OraVerbale ?? string.Empty;
         textMap["{<tLuogoUfficio>}"] = luogoUfficio;
-        textMap["{<tVerbalizzante>}"] = verbalizzante ?? string.Empty;
+        textMap["{<tVerbalizzante>}"] = FormatPersonName(verbalizzante);
         // Elenco file/danni: espansi su più paragrafi numerati (non in textMap).
         var oggetto = SanitizeField(v.OggettoDanno);
         if (string.IsNullOrWhiteSpace(oggetto)
@@ -330,8 +345,7 @@ public sealed class DocxGenerator
         // Checkbox EmerseTracceUtili = fonte di verità (evita contraddizioni col verbale di sequestro).
         textMap["{<tNoteIspezione>}"] = VerbaleDati.ResolveNoteIspezione(v.EmerseTracceUtili, v.NoteIspezione);
 
-        // OGGETTO: solo il tipo/nome breve. Dettagli e descrizione vanno nell'elenco 1) 2) …
-        var oggettoSequestro = SanitizeField(v.OggettoSequestro);
+        // OGGETTO in Word: «del/i seguente/i oggetti/armi:» + elenco (niente oggetto singolo ridondante).
         var descrizioneSeq = SanitizeField(v.DescrizioneOggettoSequestro);
 
         var oraSequestro = string.IsNullOrWhiteSpace(v.OraSequestro) || IsPersonalizza(v.OraSequestro)
@@ -343,7 +357,14 @@ public sealed class DocxGenerator
         if (string.IsNullOrWhiteSpace(contesto))
             contesto = "nell'abitazione di proprietà di";
 
-        textMap["{<tOggettoSequestro>}"] = oggettoSequestro;
+        var op1 = FormatPersonName(string.IsNullOrWhiteSpace(project.Operante1) ? settings.Operante1 : project.Operante1);
+        var op2 = FormatPersonName(string.IsNullOrWhiteSpace(project.Operante2) ? settings.Operante2 : project.Operante2);
+        textMap["{<tOperante1>}"] = op1;
+        textMap["{<tOperante2>}"] = op2;
+
+        // Template nuovi: OGGETTO già «del/i seguente/i oggetti/armi:».
+        // Template vecchi con {<tOggettoSequestro>}: riempi con la stessa formula (niente oggetto singolo).
+        textMap["{<tOggettoSequestro>}"] = "del/i seguente/i oggetti/armi";
         textMap["{<tDescrizioneOggettoSequestro>}"] = descrizioneSeq;
         textMap["{<tModalitaRitrovo>}"] = SanitizeField(v.ModalitaRitrovo);
         textMap["{<tContestoProprietaSequestro>}"] = contesto;
@@ -401,7 +422,7 @@ public sealed class DocxGenerator
 
     private static string BuildAperturaDenuncia(VerbaleDati v)
     {
-        var nome = string.IsNullOrWhiteSpace(v.PersonaNome) ? "________" : v.PersonaNome.Trim();
+        var nome = string.IsNullOrWhiteSpace(v.PersonaNome) ? "________" : FormatPersonName(v.PersonaNome);
         var origine = SanitizeField(v.OrigineDenuncia);
         var centrale = SanitizeField(v.CentraleOperativa);
 
@@ -480,10 +501,10 @@ public sealed class DocxGenerator
         AppSettings settings,
         string oraSequestro)
     {
-        var op1 = string.IsNullOrWhiteSpace(project.Operante1) ? settings.Operante1 : project.Operante1;
-        var op2 = string.IsNullOrWhiteSpace(project.Operante2) ? settings.Operante2 : project.Operante2;
+        var op1 = FormatPersonName(string.IsNullOrWhiteSpace(project.Operante1) ? settings.Operante1 : project.Operante1);
+        var op2 = FormatPersonName(string.IsNullOrWhiteSpace(project.Operante2) ? settings.Operante2 : project.Operante2);
         var operanti = string.IsNullOrWhiteSpace(op2)
-            ? (op1 ?? string.Empty)
+            ? op1
             : $"{op1} e {op2}";
 
         var oraFatto = string.IsNullOrWhiteSpace(v.OraFattoSequestro)
@@ -495,16 +516,15 @@ public sealed class DocxGenerator
                 : ComposeLuogoIntervento(v))
             : v.LuogoFattoSequestro;
         // Priorità: nominativo sequestro → denunciante → formula generica (mai il centralinista CO).
-        var persona = !string.IsNullOrWhiteSpace(v.PersonaSequestro)
-            ? v.PersonaSequestro.Trim()
+        var personaRaw = !string.IsNullOrWhiteSpace(v.PersonaSequestro)
+            ? v.PersonaSequestro
             : !string.IsNullOrWhiteSpace(v.PersonaNome)
-                ? v.PersonaNome.Trim()
-                : "la persona in atti";
+                ? v.PersonaNome
+                : null;
+        var persona = string.IsNullOrWhiteSpace(personaRaw)
+            ? "la persona in atti"
+            : FormatPersonName(personaRaw);
         var dettaglio = SanitizeField(v.LuogoRitrovo);
-        var oggetto = SanitizeField(v.OggettoSequestro);
-        if (string.IsNullOrWhiteSpace(oggetto))
-            oggetto = "gli oggetti sopra descritti";
-
         var isSopralluogo = IsSopralluogo(v.ModalitaRitrovo);
         var contesto = SanitizeField(v.ContestoProprietaSequestro);
         if (string.IsNullOrWhiteSpace(contesto))
@@ -518,8 +538,8 @@ public sealed class DocxGenerator
             return
                 $"Noi sottoscritti Ufficiali ed Agenti di Polizia Giudiziaria {operanti}, effettivi al suddetto reparto, " +
                 $"diamo atto a chi di competenza che in data odierna, alle precedenti ore {oraFatto} circa, in {luogo}, " +
-                $"a seguito di sopralluogo/ispezione, ove veniva rinvenuto {oggetto} {contesto} {persona}{dove}, " +
-                $"procedevamo al sequestro penale degli oggetti sopra descritti.";
+                $"a seguito di sopralluogo/ispezione {contesto} {persona}{dove}, " +
+                $"procedevamo al sequestro penale del/i seguente/i oggetti/armi indicati in oggetto.";
         }
 
         var occultato = string.IsNullOrWhiteSpace(dettaglio)
@@ -531,7 +551,7 @@ public sealed class DocxGenerator
             $"a seguito di perquisizione {occultato}, in oggetto meglio indicata, perquisizione effettuata in quanto " +
             $"sussistevano fondati motivi di ritenere che all'interno di essa si trovassero occultate cose o tracce " +
             $"pertinenti al reato per cui si procede che potevano essere cancellate o disperse, " +
-            $"procedevamo al sequestro penale degli oggetti sopra descritti.";
+            $"procedevamo al sequestro penale del/i seguente/i oggetti/armi indicati in oggetto.";
     }
 
     private static IReadOnlyList<string> ParseElencoLines(string? raw)
@@ -546,6 +566,17 @@ public sealed class DocxGenerator
             .Select(StripElencoNumberPrefix)
             .Where(s => !string.IsNullOrWhiteSpace(s) && !IsPersonalizza(s))
             .Select(s => s.Trim())
+            .ToList();
+    }
+
+    /// <summary>Voci elenco con numerazione esplicita «1) …» (Word lista disattivata per evitare doppio marker).</summary>
+    private static IReadOnlyList<string> FormatElencoNumbered(IReadOnlyList<string> items)
+    {
+        if (items.Count == 0)
+            return Array.Empty<string>();
+
+        return items
+            .Select((item, i) => $"{i + 1}) {StripElencoNumberPrefix(item.Trim())}")
             .ToList();
     }
 
@@ -626,12 +657,14 @@ public sealed class DocxGenerator
 
             // Numerazione nel testo ("1) …"): togli marker lista Word per non duplicare.
             ClearParagraphNumbering(paragraph);
+            ApplyElencoParagraphStyle(paragraph, isFirst: true);
             SetParagraphPlainText(paragraph, items[0]);
             OpenXmlElement insertAfter = paragraph;
             for (var i = 1; i < items.Count; i++)
             {
                 var clone = (Paragraph)paragraph.CloneNode(true);
                 ClearParagraphNumbering(clone);
+                ApplyElencoParagraphStyle(clone, isFirst: false);
                 SetParagraphPlainText(clone, items[i]);
                 insertAfter.InsertAfterSelf(clone);
                 insertAfter = clone;
@@ -639,6 +672,145 @@ public sealed class DocxGenerator
 
             return;
         }
+    }
+
+    /// <summary>
+    /// Blocco firme sequestro allineato: tabella 2 colonne (linea + nominativo).
+    /// Sostituisce eventuali firme disallineate già presenti nel template.
+    /// </summary>
+    private static void EnsureFirmeOperantiSequestro(
+        Body body,
+        FotoCrashProjectData project,
+        AppSettings settings)
+    {
+        // Tutti i verbali: firme a 2 colonne (toglie anche «IL VERBALIZZANTE» storto dei template).
+        var op1 = FormatPersonName(string.IsNullOrWhiteSpace(project.Operante1) ? settings.Operante1 : project.Operante1);
+        var op2 = FormatPersonName(string.IsNullOrWhiteSpace(project.Operante2) ? settings.Operante2 : project.Operante2);
+
+        // Rimuove firme vecchie / placeholder disallineati / «IL VERBALIZZANTE» residuo.
+        foreach (var p in body.Elements<Paragraph>().ToList())
+        {
+            var t = string.Concat(p.Descendants<Text>().Select(x => x.Text));
+            var compact = CompactLetters(t);
+            if (compact.Contains("ILVERBALIZZANTE", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("I verbalizzanti", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("{<tOperante1>}", StringComparison.Ordinal)
+                || t.Contains("{<tOperante2>}", StringComparison.Ordinal)
+                || (t.Contains('_') && t.Count(c => c == '_') >= 20
+                    && (t.Contains(op1) || t.Contains(op2) || string.IsNullOrWhiteSpace(t.Replace("_", "").Trim()))))
+            {
+                // Solo blocchi firma: linee underscore o titolo/nominativi operanti in coda.
+                if (compact.Contains("ILVERBALIZZANTE", StringComparison.OrdinalIgnoreCase)
+                    || t.Contains("I verbalizzanti", StringComparison.OrdinalIgnoreCase)
+                    || t.Contains("{<tOperante", StringComparison.Ordinal)
+                    || (t.Count(c => c == '_') >= 20 && !t.Contains("Fatto", StringComparison.OrdinalIgnoreCase)))
+                    p.Remove();
+            }
+        }
+
+        // Se restano paragrafi con solo i nominativi subito dopo Fatto…, ripulisci quelli corti.
+        foreach (var p in body.Elements<Paragraph>().ToList())
+        {
+            var t = string.Concat(p.Descendants<Text>().Select(x => x.Text)).Trim();
+            if (string.IsNullOrEmpty(t))
+                continue;
+            if ((!string.IsNullOrEmpty(op1) && t == op1)
+                || (!string.IsNullOrEmpty(op2) && t == op2)
+                || (t.Contains(op1) && t.Contains(op2) && t.Length < 120))
+                p.Remove();
+        }
+
+        static Paragraph CenterPara(string text, bool bold = false, string before = "0", string after = "60")
+        {
+            var rPr = new RunProperties(
+                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" },
+                new FontSize { Val = "22" });
+            if (bold)
+                rPr.AppendChild(new Bold());
+            return new Paragraph(
+                new ParagraphProperties(
+                    new Justification { Val = JustificationValues.Center },
+                    new SpacingBetweenLines { Before = before, After = after }),
+                new Run(rPr, new Text(text) { Space = SpaceProcessingModeValues.Preserve }));
+        }
+
+        static TableCell SigCell(string line, string name)
+        {
+            return new TableCell(
+                new TableCellProperties(
+                    new TableCellWidth { Type = TableWidthUnitValues.Pct, Width = "2500" },
+                    new TableCellVerticalAlignment { Val = TableVerticalAlignmentValues.Center }),
+                CenterPara(line, after: "80"),
+                CenterPara(name, after: "40"));
+        }
+
+        var table = new Table(
+            new TableProperties(
+                new TableWidth { Type = TableWidthUnitValues.Pct, Width = "5000" },
+                new TableBorders(
+                    new TopBorder { Val = BorderValues.Nil },
+                    new LeftBorder { Val = BorderValues.Nil },
+                    new BottomBorder { Val = BorderValues.Nil },
+                    new RightBorder { Val = BorderValues.Nil },
+                    new InsideHorizontalBorder { Val = BorderValues.Nil },
+                    new InsideVerticalBorder { Val = BorderValues.Nil }),
+                new TableJustification { Val = TableRowAlignmentValues.Center }),
+            new TableGrid(new GridColumn { Width = "4500" }, new GridColumn { Width = "4500" }),
+            new TableRow(
+                SigCell("________________________", string.IsNullOrWhiteSpace(op1) ? " " : op1),
+                SigCell("________________________", string.IsNullOrWhiteSpace(op2) ? " " : op2)));
+
+        // Inserisci dopo «Fatto, letto…» se presente, altrimenti in coda (prima di sectPr).
+        Paragraph? fatto = null;
+        foreach (var p in body.Elements<Paragraph>())
+        {
+            var t = string.Concat(p.Descendants<Text>().Select(x => x.Text));
+            if (t.Contains("Fatto, letto", StringComparison.OrdinalIgnoreCase))
+                fatto = p;
+        }
+
+        var title = CenterPara("I verbalizzanti", bold: true, before: "360", after: "200");
+        var sect = body.Elements<SectionProperties>().LastOrDefault();
+        if (fatto is not null)
+        {
+            fatto.InsertAfterSelf(title);
+            title.InsertAfterSelf(table);
+        }
+        else if (sect is not null)
+        {
+            body.InsertBefore(title, sect);
+            body.InsertBefore(table, sect);
+        }
+        else
+        {
+            body.AppendChild(title);
+            body.AppendChild(table);
+        }
+    }
+
+    /// <summary>Indentazione e spaziatura leggibile per elenchi 1) 2) 3) nei verbali.</summary>
+    private static void ApplyElencoParagraphStyle(Paragraph paragraph, bool isFirst)
+    {
+        var pPr = paragraph.ParagraphProperties ??= new ParagraphProperties();
+        pPr.GetFirstChild<Indentation>()?.Remove();
+        pPr.AppendChild(new Indentation
+        {
+            Left = "709",
+            Hanging = "360"
+        });
+        var spacing = pPr.GetFirstChild<SpacingBetweenLines>();
+        if (spacing is null)
+        {
+            spacing = new SpacingBetweenLines();
+            pPr.AppendChild(spacing);
+        }
+
+        spacing.Before = isFirst ? "200" : "40";
+        spacing.After = "40";
+        spacing.Line = "276";
+        spacing.LineRule = LineSpacingRuleValues.Auto;
+        if (pPr.Justification is null)
+            pPr.Justification = new Justification { Val = JustificationValues.Both };
     }
 
     private static void ClearParagraphNumbering(Paragraph paragraph)
@@ -710,11 +882,304 @@ public sealed class DocxGenerator
             t.Text = string.Empty;
     }
 
+    /// <summary>Nome/cognome in MAIUSCOLO per i verbali.</summary>
+    private static string FormatPersonName(string? name)
+    {
+        var n = SanitizeField(name);
+        return string.IsNullOrWhiteSpace(n)
+            ? string.Empty
+            : n.ToUpper(System.Globalization.CultureInfo.GetCultureInfo("it-IT"));
+    }
+
+    /// <summary>
+    /// Verbali: testo giustificato; nomi/cognomi già in maiuscolo evidenziati in grassetto.
+    /// </summary>
+    private static void ApplyVerbaleBodyFormatting(
+        Body body,
+        FotoCrashProjectData project,
+        AppSettings settings,
+        VerbaleDati v)
+    {
+        foreach (var paragraph in body.Descendants<Paragraph>())
+        {
+            var pPr = paragraph.ParagraphProperties ??= new ParagraphProperties();
+            var jc = pPr.Justification?.Val?.Value;
+            if (jc == JustificationValues.Center || jc == JustificationValues.Right)
+                continue;
+            if (pPr.Justification is null)
+                pPr.Justification = new Justification { Val = JustificationValues.Both };
+            else
+                pPr.Justification.Val = JustificationValues.Both;
+        }
+
+        var names = new[]
+            {
+                FormatPersonName(v.PersonaNome),
+                FormatPersonName(v.PersonaSequestro),
+                FormatPersonName(v.Verbalizzante),
+                FormatPersonName(project.Operante1),
+                FormatPersonName(project.Operante2),
+                FormatPersonName(settings.Operante1),
+                FormatPersonName(settings.Operante2),
+                FormatPersonName(settings.NomeComandante),
+                FormatPersonName(settings.NomeViceComandante)
+            }
+            .Where(n => n.Length >= 2)
+            .Distinct(StringComparer.Ordinal)
+            .OrderByDescending(n => n.Length)
+            .ToList();
+
+        foreach (var name in names)
+            BoldifyPlainTextOccurrences(body, name);
+    }
+
+    private static void BoldifyPlainTextOccurrences(OpenXmlElement root, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        foreach (var paragraph in root.Descendants<Paragraph>().ToList())
+        {
+            var texts = paragraph.Descendants<Text>().ToList();
+            if (texts.Count == 0)
+                continue;
+
+            var full = string.Concat(texts.Select(t => t.Text));
+            if (full.IndexOf(name, StringComparison.Ordinal) < 0)
+                continue;
+
+            // Ricostruisci il paragrafo: pezzi normali + nome in grassetto.
+            var pPr = paragraph.ParagraphProperties?.CloneNode(true);
+            paragraph.RemoveAllChildren();
+            if (pPr is not null)
+                paragraph.AppendChild(pPr);
+
+            var idx = 0;
+            while (idx < full.Length)
+            {
+                var hit = full.IndexOf(name, idx, StringComparison.Ordinal);
+                if (hit < 0)
+                {
+                    paragraph.AppendChild(new Run(
+                        VerbaleBodyRunProperties(bold: false),
+                        new Text(full[idx..]) { Space = SpaceProcessingModeValues.Preserve }));
+                    break;
+                }
+
+                if (hit > idx)
+                {
+                    paragraph.AppendChild(new Run(
+                        VerbaleBodyRunProperties(bold: false),
+                        new Text(full[idx..hit]) { Space = SpaceProcessingModeValues.Preserve }));
+                }
+
+                paragraph.AppendChild(new Run(
+                    VerbaleBodyRunProperties(bold: true),
+                    new Text(name) { Space = SpaceProcessingModeValues.Preserve }));
+                idx = hit + name.Length;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Refusi tipici dei template verbali: simboli Wingdings (quadratini), «IL VERBALIZZANTE»,
+    /// intestazione caserma non centrata (Caption + rientro).
+    /// </summary>
+    private static void CleanupVerbaleArtifacts(Body body)
+    {
+        foreach (var run in body.Descendants<Run>().ToList())
+        {
+            var fonts = run.RunProperties?.GetFirstChild<RunFonts>();
+            var ascii = fonts?.Ascii?.Value ?? string.Empty;
+            var isSymbolFont =
+                ascii.Contains("Wingdings", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ascii, "Symbol", StringComparison.OrdinalIgnoreCase);
+
+            foreach (var text in run.Descendants<Text>().ToList())
+            {
+                var cleaned = StripPrivateUseChars(text.Text ?? string.Empty);
+                if (!string.Equals(cleaned, text.Text, StringComparison.Ordinal))
+                    text.Text = cleaned;
+            }
+
+            var runText = string.Concat(run.Descendants<Text>().Select(t => t.Text)).Trim();
+            if (isSymbolFont && (string.IsNullOrEmpty(runText) || runText.All(ch => ch is ' ' or '–' or '-' or '—')))
+            {
+                run.Remove();
+                continue;
+            }
+
+            if (isSymbolFont && runText.Length > 0 && runText.All(ch => ch > 0x1F && IsPrivateUse(ch)))
+                run.Remove();
+        }
+
+        foreach (var p in body.Elements<Paragraph>().ToList())
+        {
+            var t = string.Concat(p.Descendants<Text>().Select(x => x.Text));
+            var compact = CompactLetters(t);
+            if (compact.Contains("ILVERBALIZZANTE", StringComparison.OrdinalIgnoreCase)
+                && !compact.Contains("IVERBALIZZANTI", StringComparison.OrdinalIgnoreCase))
+            {
+                p.Remove();
+                continue;
+            }
+
+            // Solo underscore di firma residui a destra.
+            if (t.Count(c => c == '_') >= 20
+                && string.IsNullOrWhiteSpace(t.Replace("_", string.Empty).Replace("\t", string.Empty)))
+            {
+                p.Remove();
+                continue;
+            }
+        }
+
+        // Prime righe intestazione (logo + caserma): centra e togli rientri Caption.
+        foreach (var paragraph in body.Elements<Paragraph>().Take(8))
+        {
+            var hasDrawing = paragraph.Descendants<Drawing>().Any()
+                             || paragraph.Descendants().Any(e => e.LocalName is "pict" or "object");
+            var text = string.Concat(paragraph.Descendants<Text>().Select(t => t.Text)).Trim();
+            if (!hasDrawing && string.IsNullOrEmpty(text))
+                continue;
+            if (!hasDrawing
+                && text.Contains("OGGETTO", StringComparison.OrdinalIgnoreCase)
+                && text.Length > 40)
+                break;
+            if (!hasDrawing
+                && (text.Contains("relativa", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("VERBALE", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("sequestro", StringComparison.OrdinalIgnoreCase))
+                && text.Length > 50)
+                break;
+
+            var pPr = paragraph.ParagraphProperties ??= new ParagraphProperties();
+            pPr.GetFirstChild<Indentation>()?.Remove();
+            pPr.GetFirstChild<Tabs>()?.Remove();
+            if (pPr.Justification is null)
+                pPr.Justification = new Justification { Val = JustificationValues.Center };
+            else
+                pPr.Justification.Val = JustificationValues.Center;
+
+            // Togli trattini/spazi residui dei vecchi simboli telefono/fax.
+            if (!hasDrawing && text.Length > 0 && text.Length <= 80)
+            {
+                foreach (var tx in paragraph.Descendants<Text>())
+                {
+                    var v = (tx.Text ?? string.Empty)
+                        .Replace('\u00A0', ' ')
+                        .Trim();
+                    while (v.EndsWith('–') || v.EndsWith('—') || v.EndsWith('-'))
+                        v = v[..^1].TrimEnd();
+                    while (v.StartsWith('–') || v.StartsWith('—') || v.StartsWith('-'))
+                        v = v[1..].TrimStart();
+                    if (!string.Equals(v, tx.Text, StringComparison.Ordinal))
+                        tx.Text = v;
+                }
+            }
+        }
+    }
+
+    private static string CompactLetters(string text) =>
+        new string((text ?? string.Empty).Where(char.IsLetterOrDigit).ToArray());
+
+    private static bool IsPrivateUse(char ch) => ch is >= '\uE000' and <= '\uF8FF';
+
+    private static string StripPrivateUseChars(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return text;
+        var buffer = new char[text.Length];
+        var n = 0;
+        foreach (var ch in text)
+        {
+            if (IsPrivateUse(ch))
+                continue;
+            buffer[n++] = ch;
+        }
+
+        return n == text.Length ? text : new string(buffer, 0, n);
+    }
+
+    private static RunProperties VerbaleBodyRunProperties(bool bold, string fontName = "Times New Roman", int sizeHalfPoints = 22)
+    {
+        var rPr = new RunProperties(
+            new RunFonts
+            {
+                Ascii = fontName,
+                HighAnsi = fontName,
+                ComplexScript = fontName,
+                EastAsia = fontName
+            },
+            new FontSize { Val = sizeHalfPoints.ToString() },
+            new FontSizeComplexScript { Val = sizeHalfPoints.ToString() });
+        if (bold)
+        {
+            rPr.AppendChild(new Bold());
+            rPr.AppendChild(new BoldComplexScript());
+        }
+
+        return rPr;
+    }
+
+    /// <summary>
+    /// Forza Times New Roman 11 pt su tutto il corpo verbale (niente mix di font/taglie dal template).
+    /// </summary>
     private static void NormalizeBodyFonts(OpenXmlElement root, string fontName = "Times New Roman", int sizeHalfPoints = 22)
     {
+        var size = sizeHalfPoints.ToString();
+
         foreach (var run in root.Descendants<Run>())
         {
+            // Solo disegno/break senza testo: non toccare (logo).
+            if (!run.Descendants<Text>().Any() && run.Descendants<Drawing>().Any())
+                continue;
+
             var rPr = run.RunProperties ??= new RunProperties();
+            var fonts = rPr.GetFirstChild<RunFonts>();
+            var ascii = fonts?.Ascii?.Value;
+            if (string.Equals(ascii, "Wingdings", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ascii, "Symbol", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            // Stili carattere del template (es. Titolo/Enfasi) → font/size diversi: togli.
+            rPr.GetFirstChild<RunStyle>()?.Remove();
+
+            if (fonts is null)
+            {
+                fonts = new RunFonts();
+                rPr.PrependChild(fonts);
+            }
+
+            fonts.Ascii = fontName;
+            fonts.HighAnsi = fontName;
+            fonts.ComplexScript = fontName;
+            fonts.EastAsia = fontName;
+
+            var sz = rPr.GetFirstChild<FontSize>();
+            if (sz is null)
+                rPr.AppendChild(new FontSize { Val = size });
+            else
+                sz.Val = size;
+
+            var szCs = rPr.GetFirstChild<FontSizeComplexScript>();
+            if (szCs is null)
+                rPr.AppendChild(new FontSizeComplexScript { Val = size });
+            else
+                szCs.Val = size;
+        }
+
+        foreach (var pPr in root.Descendants<ParagraphProperties>())
+        {
+            // Evita che lo stile paragrafo (Heading, ecc.) imponga altro font/size.
+            var rPr = pPr.GetFirstChild<ParagraphMarkRunProperties>();
+            if (rPr is null)
+            {
+                rPr = new ParagraphMarkRunProperties();
+                pPr.AppendChild(rPr);
+            }
+
             var fonts = rPr.GetFirstChild<RunFonts>();
             var ascii = fonts?.Ascii?.Value;
             if (string.Equals(ascii, "Wingdings", StringComparison.OrdinalIgnoreCase)
@@ -736,29 +1201,15 @@ public sealed class DocxGenerator
 
             var sz = rPr.GetFirstChild<FontSize>();
             if (sz is null)
-                rPr.AppendChild(new FontSize { Val = sizeHalfPoints.ToString() });
+                rPr.AppendChild(new FontSize { Val = size });
             else
-                sz.Val = sizeHalfPoints.ToString();
+                sz.Val = size;
 
             var szCs = rPr.GetFirstChild<FontSizeComplexScript>();
             if (szCs is null)
-                rPr.AppendChild(new FontSizeComplexScript { Val = sizeHalfPoints.ToString() });
+                rPr.AppendChild(new FontSizeComplexScript { Val = size });
             else
-                szCs.Val = sizeHalfPoints.ToString();
-        }
-
-        // Titoli intestazione (prime righe spesso più grandi): lascia 12pt minimo coerente già impostato.
-        foreach (var pPr in root.Descendants<ParagraphProperties>())
-        {
-            var rPr = pPr.GetFirstChild<ParagraphMarkRunProperties>();
-            if (rPr is null) continue;
-            var fonts = rPr.GetFirstChild<RunFonts>();
-            if (fonts is not null
-                && !string.Equals(fonts.Ascii?.Value, "Wingdings", StringComparison.OrdinalIgnoreCase))
-            {
-                fonts.Ascii = fontName;
-                fonts.HighAnsi = fontName;
-            }
+                szCs.Val = size;
         }
     }
 
@@ -827,11 +1278,9 @@ public sealed class DocxGenerator
         {
             var v = project.Verbale ?? new VerbaleDati();
             var nomeSeq = !string.IsNullOrWhiteSpace(v.PersonaSequestro)
-                ? v.PersonaSequestro.Trim()
-                : !string.IsNullOrWhiteSpace(v.PersonaNome)
-                    ? v.PersonaNome.Trim()
-                    : string.Empty;
-            textMap["{<tPersonaNome>}"] = nomeSeq;
+                ? v.PersonaSequestro
+                : v.PersonaNome;
+            textMap["{<tPersonaNome>}"] = FormatPersonName(nomeSeq);
         }
 
         for (var slot = 0; slot < 4; slot++)
@@ -861,56 +1310,68 @@ public sealed class DocxGenerator
         for (var slot = 0; slot < page.SlotPhotos.Count; slot++)
         {
             var photo = page.SlotPhotos[slot];
-            ReplaceDidascaliaFormatted(
-                main,
-                slot + 1,
-                photo.Data.Tipo,
-                photo.Data.Descrizione);
+            if (!ReplaceDidascaliaFormatted(
+                    main,
+                    slot + 1,
+                    photo.Data.Tipo,
+                    photo.Data.Descrizione))
+            {
+                // Template senza {<tDidascaliaN>} (es. FFI legacy): inserisci dopo lo slot foto.
+                InsertDidascaliaNearFotoSlot(
+                    main,
+                    slot + 1,
+                    photo.Data.Tipo,
+                    photo.Data.Descrizione);
+            }
         }
+
+        var logoPath = AppPaths.ResolveLogoPath(settings.HeaderImagePath);
 
         if (page.StandaloneNoFascicoloHeader)
         {
             var v = project.Verbale ?? new VerbaleDati();
+            // Evita «di: del/i seguente…» su template misti vecchi/nuovi.
+            ReplaceTextEverywhere(main, "di: del/i seguente/i oggetti/armi", "del/i seguente/i oggetti/armi");
+            ReplaceTextEverywhere(main, "di:del/i seguente/i oggetti/armi", "del/i seguente/i oggetti/armi");
             if (main.Document.Body is not null)
             {
-                ExpandListPlaceholder(main.Document.Body, "{<tElencoDanni>}", ParseElencoLines(v.ElencoDanni));
-                ExpandListPlaceholder(main.Document.Body, "{<tElencoFile>}", ParseElencoLines(v.ElencoFile));
+                ExpandListPlaceholder(
+                    main.Document.Body,
+                    "{<tElencoDanni>}",
+                    FormatElencoNumbered(ParseElencoLines(v.ElencoDanni)));
+                ExpandListPlaceholder(
+                    main.Document.Body,
+                    "{<tElencoFile>}",
+                    FormatElencoNumbered(ParseElencoLines(v.ElencoFile)));
                 ExpandListPlaceholder(
                     main.Document.Body,
                     "{<tElencoOggettiSequestro>}",
                     BuildElencoOggettiSequestro(v));
+                EnsureFirmeOperantiSequestro(main.Document.Body, project, settings);
+                CleanupVerbaleArtifacts(main.Document.Body);
+                ApplyVerbaleBodyFormatting(main.Document.Body, project, settings, v);
+                // Dopo bold/elenchi/firme: unifica font e corpo a Times New Roman 11 pt.
                 NormalizeBodyFonts(main.Document.Body);
             }
 
-            // Nessun logo/header fascicolo sul verbale: resta solo l'intestazione propria nel corpo.
+            // Verbali: niente header fascicolo (evita logo doppio). Solo emblema nel corpo.
             ReplaceTextEverywhere(main, "{<HeaderLogo>}", string.Empty);
             ClearHeaderParts(main);
-
-            // Stesso emblema (settings/bundled) su tutti i verbali, al posto dei logo diversi nei template.
-            var verbaleLogo = AppPaths.ResolveLogoPath(settings.HeaderImagePath);
-            UniformVerbaleBodyLogo(main, verbaleLogo);
+            UniformVerbaleBodyLogo(main, logoPath);
         }
         else
         {
-            var logoPath = AppPaths.ResolveLogoPath(settings.HeaderImagePath);
-            if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
-            {
-                // Templates place {<HeaderLogo>} ABOVE the title lines. The only existing
-                // header media is a decorative rule (width≈160pt, height≈1.5pt) — never
-                // reuse that frame for the logo or it appears squashed under the text.
-                var (logoCx, logoCy) = LogoExtents(logoPath, maxCm: 2.8);
-                ReplaceImagePlaceholder(main, "{<HeaderLogo>}", logoPath, 0, logoCx, logoCy, inHeader: true);
-            }
-            else
-            {
-                ReplaceTextEverywhere(main, "{<HeaderLogo>}", string.Empty);
-            }
+            // Fascicolo fotografico: UN solo logo+caserma centrati nel corpo.
+            // Header = solo numero pagina (niente secondo logo).
+            ApplyFascicoloHeader(main, settings, logoPath);
+            EnsureFascicoloBodyLetterhead(main, settings, logoPath);
+            CenterFascicoloLeadingTitles(main.Document?.Body);
         }
 
-        // Dimensioni uniformi in base al layout scelto (1/2/4), non al n. foto sulla singola pagina.
+        // Dimensioni uniformi in base al layout scelto (1/2/3→4/4), non al n. foto sulla singola pagina.
         var layout = page.PhotoLayoutSlots is 1 or 2 or 4
             ? page.PhotoLayoutSlots
-            : page.SlotPhotos.Count switch { 4 => 4, 2 => 2, _ => 1 };
+            : page.SlotPhotos.Count switch { >= 3 => 4, 2 => 2, _ => 1 };
         // Riquadri uniformi (stessa misura per tutte le foto del fascicolo).
         var widthCm = layout switch
         {
@@ -1006,14 +1467,15 @@ public sealed class DocxGenerator
     /// <summary>
     /// Sostituisce {&lt;tDidascaliaN&gt;} con titolo in grassetto + eventuale testo didascalia.
     /// </summary>
-    private static void ReplaceDidascaliaFormatted(
+    /// <returns>true se il placeholder era presente (anche se titolo/testo vuoti).</returns>
+    private static bool ReplaceDidascaliaFormatted(
         MainDocumentPart main,
         int slotNumber,
         string? tipo,
         string? descrizione)
     {
         if (main.Document.Body is null)
-            return;
+            return false;
 
         var placeholder = "{<tDidascalia" + slotNumber + ">}";
         var title = string.IsNullOrWhiteSpace(tipo) ? string.Empty : tipo.Trim();
@@ -1041,20 +1503,7 @@ public sealed class DocxGenerator
             if (!string.IsNullOrEmpty(before))
                 paragraph.AppendChild(new Run(new Text(before)));
 
-            if (!string.IsNullOrEmpty(title))
-            {
-                paragraph.AppendChild(new Run(
-                    new RunProperties(new Bold(), new BoldComplexScript()),
-                    new Text(title) { Space = SpaceProcessingModeValues.Preserve }));
-            }
-
-            if (!string.IsNullOrEmpty(body))
-            {
-                if (!string.IsNullOrEmpty(title))
-                    paragraph.AppendChild(new Run(new Break()));
-                paragraph.AppendChild(new Run(
-                    new Text(body) { Space = SpaceProcessingModeValues.Preserve }));
-            }
+            AppendDidascaliaRuns(paragraph, title, body);
 
             if (string.IsNullOrEmpty(title) && string.IsNullOrEmpty(body))
                 paragraph.AppendChild(new Run(new Text(string.Empty)));
@@ -1062,14 +1511,63 @@ public sealed class DocxGenerator
             if (!string.IsNullOrEmpty(after))
                 paragraph.AppendChild(new Run(new Text(after)));
 
-            return;
+            return true;
         }
 
-        // Fallback: se lo split run impedisce il match, lascia testo semplice via replace.
-        var plain = string.IsNullOrEmpty(title)
-            ? body
-            : string.IsNullOrEmpty(body) ? title : title + Environment.NewLine + body;
-        ReplaceTextEverywhere(main, placeholder, plain);
+        // Placeholder assente (template senza didascalia).
+        return false;
+    }
+
+    /// <summary>
+    /// Se manca {&lt;tDidascaliaN&gt;}, inserisce un paragrafo didascalia subito dopo {&lt;FotoN&gt;}.
+    /// </summary>
+    private static void InsertDidascaliaNearFotoSlot(
+        MainDocumentPart main,
+        int slotNumber,
+        string? tipo,
+        string? descrizione)
+    {
+        if (main.Document.Body is null)
+            return;
+
+        var title = string.IsNullOrWhiteSpace(tipo) ? string.Empty : tipo.Trim();
+        var body = string.IsNullOrWhiteSpace(descrizione) ? string.Empty : descrizione.Trim();
+        if (string.IsNullOrEmpty(title) && string.IsNullOrEmpty(body))
+            return;
+
+        var fotoMarker = "{<Foto" + slotNumber + ">}";
+        foreach (var paragraph in main.Document.Body.Descendants<Paragraph>().ToList())
+        {
+            var full = string.Concat(paragraph.Descendants<Text>().Select(t => t.Text));
+            if (!full.Contains(fotoMarker, StringComparison.Ordinal))
+                continue;
+
+            var caption = new Paragraph(
+                new ParagraphProperties(
+                    new SpacingBetweenLines { Before = "400", After = "100", Line = "276", LineRule = LineSpacingRuleValues.Auto },
+                    new Justification { Val = JustificationValues.Center }));
+            AppendDidascaliaRuns(caption, title, body);
+            paragraph.InsertAfterSelf(caption);
+            return;
+        }
+    }
+
+    private static void AppendDidascaliaRuns(Paragraph paragraph, string title, string body)
+    {
+        if (!string.IsNullOrEmpty(title))
+        {
+            paragraph.AppendChild(new Run(
+                new RunProperties(new Bold(), new BoldComplexScript()),
+                new Text(title) { Space = SpaceProcessingModeValues.Preserve }));
+        }
+
+        if (!string.IsNullOrEmpty(body))
+        {
+            if (!string.IsNullOrEmpty(title))
+                paragraph.AppendChild(new Run(new Break()));
+            paragraph.AppendChild(new Run(
+                new Text(body) { Space = SpaceProcessingModeValues.Preserve }));
+        }
     }
 
     private static void ReplaceTextEverywhere(MainDocumentPart main, string placeholder, string value)
@@ -1304,11 +1802,83 @@ public sealed class DocxGenerator
         return string.IsNullOrWhiteSpace(name) ? "Fascicolo" : name.Trim();
     }
 
+    /// <summary>Inserisce un nodo subito prima del sectPr finale del body (se presente).</summary>
+    private static void InsertBeforeFinalSectPr(Body body, OpenXmlElement element)
+    {
+        var finalSect = body.Elements<SectionProperties>().LastOrDefault();
+        if (finalSect is null)
+            body.AppendChild(element);
+        else
+            body.InsertBefore(element, finalSect);
+    }
+
     /// <summary>
-    /// Chiude la sezione corrente (con header fascicolo) e apre una nuova sezione
-    /// a pagina successiva senza intestazione/logo, così il verbale mostra solo la propria.
+    /// Rimuove sectPr e paragrafi vuoti finali dal doc temporaneo: evitano pagine bianche con AltChunk.
+    /// Opzionale: prepende un unico page-break nel chunk (niente break orfano nel master).
     /// </summary>
-    private static void AppendSectionBreakWithoutHeaders(MainDocumentPart main, Body body)
+    private static void PrepareTempDocumentForAltChunk(string docxPath, bool prependPageBreak = false)
+    {
+        using var doc = WordprocessingDocument.Open(docxPath, true);
+        var body = doc.MainDocumentPart?.Document?.Body;
+        if (body is null)
+            return;
+
+        foreach (var sect in body.Elements<SectionProperties>().ToList())
+            sect.Remove();
+
+        foreach (var paragraph in body.Elements<Paragraph>().ToList())
+            paragraph.ParagraphProperties?.GetFirstChild<SectionProperties>()?.Remove();
+
+        // Togli coda di paragrafi vuoti (spesso lasciano un foglio bianco).
+        while (true)
+        {
+            var last = body.Elements().LastOrDefault();
+            if (last is not Paragraph p)
+                break;
+
+            var hasDrawing = p.Descendants<Drawing>().Any()
+                             || p.Descendants().Any(e => e.LocalName is "pict" or "object");
+            var text = string.Concat(p.Descendants<Text>().Select(t => t.Text)).Trim();
+            if (hasDrawing || !string.IsNullOrEmpty(text))
+                break;
+
+            p.Remove();
+        }
+
+        // Togli anche vuoti in testa (oltre al logo).
+        while (true)
+        {
+            var first = body.Elements().FirstOrDefault();
+            if (first is not Paragraph p)
+                break;
+            var hasDrawing = p.Descendants<Drawing>().Any()
+                             || p.Descendants().Any(e => e.LocalName is "pict" or "object");
+            var text = string.Concat(p.Descendants<Text>().Select(t => t.Text)).Trim();
+            var hasBreak = p.Descendants<Break>().Any();
+            if (hasDrawing || hasBreak || !string.IsNullOrEmpty(text))
+                break;
+            p.Remove();
+        }
+
+        if (prependPageBreak)
+        {
+            var first = body.Elements().FirstOrDefault();
+            var br = new Paragraph(new Run(new Break { Type = BreakValues.Page }));
+            if (first is null)
+                body.AppendChild(br);
+            else
+                first.InsertBeforeSelf(br);
+        }
+
+        doc.MainDocumentPart!.Document.Save();
+    }
+
+    /// <summary>
+    /// Chiude la sezione fascicolo e apre una sezione verbale senza header logo/caserma.
+    /// Il salto sezione è agganciato all'ultimo paragrafo di contenuto (niente para vuoto → niente pagina bianca).
+    /// </summary>
+    /// <returns>Id relationship dell'header vuoto (sezione verbale).</returns>
+    private static string AppendSectionBreakWithoutHeaders(MainDocumentPart main, Body body)
     {
         var emptyHeader = main.AddNewPart<HeaderPart>();
         emptyHeader.Header = new Header(new Paragraph(new Run()));
@@ -1328,19 +1898,35 @@ public sealed class DocxGenerator
                     new SectionType { Val = SectionMarkValues.NextPage },
                     new HeaderReference { Type = HeaderFooterValues.Default, Id = emptyHeaderId },
                     new FooterReference { Type = HeaderFooterValues.Default, Id = emptyFooterId }))));
-            return;
+            return emptyHeaderId;
         }
 
-        // sectPr nel paragrafo: chiude la sezione fascicolo (mantiene i suoi header).
+        // Chiude la sezione fascicolo sull'ultimo blocco reale (non un paragrafo vuoto).
         var closing = (SectionProperties)finalSect.CloneNode(true);
         var sectType = closing.GetFirstChild<SectionType>();
         if (sectType is null)
             closing.PrependChild(new SectionType { Val = SectionMarkValues.NextPage });
         else
             sectType.Val = SectionMarkValues.NextPage;
-        body.AppendChild(new Paragraph(new ParagraphProperties(closing)));
 
-        // sectPr finale del body: sezione del verbale, senza logo/titoli fascicolo.
+        var anchor = body.Elements()
+            .LastOrDefault(e => e != finalSect && e is Paragraph or Table or AltChunk);
+        if (anchor is Paragraph pAnchor)
+        {
+            var pPr = pAnchor.ParagraphProperties ??= new ParagraphProperties();
+            pPr.GetFirstChild<SectionProperties>()?.Remove();
+            pPr.AppendChild(closing);
+        }
+        else if (anchor is not null)
+        {
+            anchor.InsertAfterSelf(new Paragraph(new ParagraphProperties(closing)));
+        }
+        else
+        {
+            body.InsertBefore(new Paragraph(new ParagraphProperties(closing)), finalSect);
+        }
+
+        // sectPr finale = sezione verbali, senza logo/caserma fascicolo.
         foreach (var href in finalSect.Elements<HeaderReference>().ToList())
             href.Remove();
         foreach (var fref in finalSect.Elements<FooterReference>().ToList())
@@ -1348,6 +1934,8 @@ public sealed class DocxGenerator
         finalSect.PrependChild(new HeaderReference { Type = HeaderFooterValues.Default, Id = emptyHeaderId });
         finalSect.PrependChild(new FooterReference { Type = HeaderFooterValues.Default, Id = emptyFooterId });
         finalSect.GetFirstChild<TitlePage>()?.Remove();
+        finalSect.GetFirstChild<SectionType>()?.Remove();
+        return emptyHeaderId;
     }
 
     private static void ClearHeaderParts(MainDocumentPart main)
@@ -1356,6 +1944,256 @@ public sealed class DocxGenerator
         {
             header.Header = new Header(new Paragraph(new Run()));
             header.Header.Save();
+        }
+    }
+
+    /// <summary>
+    /// Header fascicolo: solo numero pagina. Logo+caserma stanno nel corpo (un'unica volta, centrati).
+    /// </summary>
+    private static void ApplyFascicoloHeader(MainDocumentPart main, AppSettings settings, string? logoPath)
+    {
+        if (main.Document?.Body is null)
+            return;
+
+        var headerPart = main.HeaderParts.FirstOrDefault();
+        if (headerPart is null)
+        {
+            headerPart = main.AddNewPart<HeaderPart>();
+            var sect = main.Document.Body.Elements<SectionProperties>().LastOrDefault();
+            if (sect is null)
+            {
+                sect = new SectionProperties();
+                main.Document.Body.AppendChild(sect);
+            }
+
+            foreach (var old in sect.Elements<HeaderReference>().ToList())
+                old.Remove();
+            sect.PrependChild(new HeaderReference
+            {
+                Type = HeaderFooterValues.Default,
+                Id = main.GetIdOfPart(headerPart)
+            });
+            sect.GetFirstChild<TitlePage>()?.Remove();
+        }
+
+        // Niente logo/caserma in header → evita doppioni rispetto al letterhead nel corpo.
+        headerPart.Header = new Header(
+            new Paragraph(
+                new ParagraphProperties(new Justification { Val = JustificationValues.Right }),
+                new Run(new Text("Pagina ") { Space = SpaceProcessingModeValues.Preserve }),
+                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                new Run(new FieldCode(" PAGE ") { Space = SpaceProcessingModeValues.Preserve }),
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+        headerPart.Header.Save();
+
+        ReplaceTextEverywhere(main, "{<HeaderLogo>}", string.Empty);
+    }
+
+    /// <summary>
+    /// Ricollega le sezioni fascicolo all'header logo+caserma, lasciando vuoti gli header verbali.
+    /// </summary>
+    private static void EnsureFascicoloSectionsHaveHeader(
+        MainDocumentPart main,
+        AppSettings settings,
+        ISet<string> verbaleEmptyHeaderIds)
+    {
+        if (main.Document?.Body is null)
+            return;
+
+        var logoPath = AppPaths.ResolveLogoPath(settings.HeaderImagePath);
+        ApplyFascicoloHeader(main, settings, logoPath);
+        var headerPart = main.HeaderParts.FirstOrDefault();
+        if (headerPart is null)
+            return;
+
+        var fascicoloHeaderId = main.GetIdOfPart(headerPart);
+        foreach (var sect in main.Document.Body.Descendants<SectionProperties>().ToList())
+        {
+            var current = sect.Elements<HeaderReference>()
+                .FirstOrDefault(h => h.Type?.Value == HeaderFooterValues.Default);
+            var currentId = current?.Id?.Value;
+            if (!string.IsNullOrEmpty(currentId) && verbaleEmptyHeaderIds.Contains(currentId))
+                continue;
+
+            foreach (var href in sect.Elements<HeaderReference>().ToList())
+                href.Remove();
+            sect.PrependChild(new HeaderReference
+            {
+                Type = HeaderFooterValues.Default,
+                Id = fascicoloHeaderId
+            });
+            sect.GetFirstChild<TitlePage>()?.Remove();
+        }
+    }
+
+    /// <summary>
+    /// Unico blocco logo + caserma centrato in cima al corpo (niente doppio logo in header).
+    /// </summary>
+    private static void EnsureFascicoloBodyLetterhead(
+        MainDocumentPart main,
+        AppSettings settings,
+        string? logoPath)
+    {
+        if (main.Document?.Body is null)
+            return;
+
+        var body = main.Document.Body;
+        if (body.Descendants<BookmarkStart>()
+            .Any(b => string.Equals(b.Name?.Value, "LETTERHEAD_PHOTOCRASH", StringComparison.Ordinal)))
+            return;
+
+        // Togli logo/caserma/vuoti in testa dal template (evita doppio logo e titoli spostati).
+        while (true)
+        {
+            var first = body.Elements().FirstOrDefault();
+            if (first is not Paragraph p)
+                break;
+
+            var text = string.Concat(p.Descendants<Text>().Select(t => t.Text)).Trim();
+            var hasDrawing = p.Descendants<Drawing>().Any()
+                             || p.Descendants().Any(e => e.LocalName is "pict" or "object");
+            var jc = p.ParagraphProperties?.Justification?.Val?.Value;
+
+            // Logo o emblema VML del template in cima → fuori, lo riscriviamo noi centrato.
+            if (hasDrawing && string.IsNullOrEmpty(text))
+            {
+                p.Remove();
+                continue;
+            }
+
+            // Righe caserma già presenti nel template (prima del titolo FASCICOLO).
+            var looksLikeCaserma =
+                !string.IsNullOrEmpty(text)
+                && text.Length <= 80
+                && !text.Contains("FASCICOLO", StringComparison.OrdinalIgnoreCase)
+                && !text.StartsWith("LEGENDA", StringComparison.OrdinalIgnoreCase)
+                && !text.StartsWith("Effige", StringComparison.OrdinalIgnoreCase)
+                && !text.StartsWith("OGGETTO", StringComparison.OrdinalIgnoreCase)
+                && !text.Contains('{');
+
+            if (looksLikeCaserma
+                && (jc == JustificationValues.Center
+                    || jc == JustificationValues.Right
+                    || jc is null))
+            {
+                p.Remove();
+                continue;
+            }
+
+            if (string.IsNullOrEmpty(text) || jc == JustificationValues.Right)
+            {
+                p.Remove();
+                continue;
+            }
+
+            break;
+        }
+
+        var anchor = body.Elements().FirstOrDefault(e => e is Paragraph or Table);
+        if (anchor is null)
+            return;
+
+        OpenXmlElement? last = null;
+        void Insert(OpenXmlElement el)
+        {
+            if (last is null) anchor.InsertBeforeSelf(el);
+            else last.InsertAfterSelf(el);
+            last = el;
+        }
+
+        if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
+        {
+            try
+            {
+                var (cx, cy) = LogoExtents(logoPath, maxCm: 2.4);
+                var part = main.AddImagePart(GetImagePartType(logoPath));
+                using (var stream = File.OpenRead(logoPath))
+                    part.FeedData(stream);
+                var relId = main.GetIdOfPart(part);
+                Insert(new Paragraph(
+                    new ParagraphProperties(
+                        new Justification { Val = JustificationValues.Center },
+                        new SpacingBetweenLines { After = "80" }),
+                    new Run(CreateImageElement(relId, "bodyLogo", cx, cy))));
+            }
+            catch
+            {
+                /* ignore */
+            }
+        }
+
+        var firstSede = true;
+        foreach (var raw in new[]
+                 {
+                     settings.TimbroLineareRiga1,
+                     settings.TimbroLineareRiga2,
+                     settings.TimbroLineareRiga3,
+                     settings.TimbroLineareRiga4
+                 })
+        {
+            var line = (raw ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+
+            var rPr = new RunProperties(
+                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" },
+                new FontSize { Val = firstSede ? "22" : "18" },
+                new FontSizeComplexScript { Val = firstSede ? "22" : "18" });
+            if (firstSede)
+                rPr.AppendChild(new Bold());
+
+            Insert(new Paragraph(
+                new ParagraphProperties(
+                    new Justification { Val = JustificationValues.Center },
+                    new SpacingBetweenLines
+                    {
+                        After = firstSede ? "40" : "20",
+                        Line = "240",
+                        LineRule = LineSpacingRuleValues.Auto
+                    }),
+                new Run(rPr, new Text(line) { Space = SpaceProcessingModeValues.Preserve })));
+            firstSede = false;
+        }
+
+        if (last is null)
+            return;
+
+        Insert(new Paragraph(
+            new ParagraphProperties(
+                new Justification { Val = JustificationValues.Center },
+                new SpacingBetweenLines { Before = "120", After = "160" }),
+            new Run(new Text(string.Empty))));
+        last.AppendChild(new BookmarkStart { Id = "9001", Name = "LETTERHEAD_PHOTOCRASH" });
+        last.AppendChild(new BookmarkEnd { Id = "9001" });
+    }
+
+    /// <summary>
+    /// Centra i titoli alti del fascicolo (FASCICOLO / LEGENDA / Effige) sotto logo e caserma.
+    /// </summary>
+    private static void CenterFascicoloLeadingTitles(Body? body)
+    {
+        if (body is null)
+            return;
+
+        foreach (var paragraph in body.Elements<Paragraph>().Take(16))
+        {
+            var text = string.Concat(paragraph.Descendants<Text>().Select(t => t.Text)).Trim();
+            if (string.IsNullOrEmpty(text))
+                continue;
+
+            var isTitle =
+                text.Contains("FASCICOLO FOTOGRAFICO", StringComparison.OrdinalIgnoreCase)
+                || text.StartsWith("LEGENDA", StringComparison.OrdinalIgnoreCase)
+                || text.StartsWith("Effige", StringComparison.OrdinalIgnoreCase);
+
+            if (!isTitle)
+                continue;
+
+            var pPr = paragraph.ParagraphProperties ??= new ParagraphProperties();
+            if (pPr.Justification is null)
+                pPr.Justification = new Justification { Val = JustificationValues.Center };
+            else
+                pPr.Justification.Val = JustificationValues.Center;
         }
     }
 

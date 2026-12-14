@@ -19,9 +19,9 @@ public sealed class LicenseService
     public const int ValidityYears = 1;
 
     public static string SupportMailto =>
-        "mailto:serafin654@proton.me?subject=PhotoCrash%20-%20richiesta%20licenza%20danneggiamenti" +
+        "mailto:serafin654@proton.me?subject=PhotoCrash%20-%20richiesta%20Modulo%20Premium" +
         "&body=" + Uri.EscapeDataString(
-            "Buongiorno,\n\nrichiedo la chiave per il modulo danneggiamenti.\n" +
+            "Buongiorno,\n\nrichiedo la chiave per il Modulo Premium.\n" +
             "E-mail / utente:\n" +
             "Nome e cognome:\n" +
             "Stazione / unità:\n\nGrazie.");
@@ -75,7 +75,7 @@ public sealed class LicenseService
             if (IsDanneggiamentiUnlocked && _state.ExpiresUtc is { } exp)
             {
                 var who = string.IsNullOrWhiteSpace(_state.UserId) ? "utente" : _state.UserId;
-                return "Modulo danneggiamenti: attivo per " + who +
+                return "Modulo Premium: attivo per " + who +
                        " fino al " + exp.ToLocalTime().ToString("dd/MM/yyyy", It) +
                        " (chiave monouso)";
             }
@@ -83,7 +83,7 @@ public sealed class LicenseService
             if (IsExpired)
                 return "Licenza scaduta (1 anno). Richiedi una nuova chiave a " + SupportEmail + ".";
 
-            return "Modulo danneggiamenti: bloccato — chiave annuale monouso intestata all'utente (" +
+            return "Modulo Premium: bloccato — chiave annuale monouso intestata all'utente (" +
                    SupportEmail + ")";
         }
     }

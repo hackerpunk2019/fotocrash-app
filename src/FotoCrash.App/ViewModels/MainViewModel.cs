@@ -84,7 +84,7 @@ public partial class MainViewModel : ObservableObject
             return true;
 
         var ask = MessageBox.Show(
-            "Il fascicolo danneggiamenti è un modulo Premium.\n\n" +
+            "Il fascicolo fotografico reati vari richiede il Modulo Premium.\n\n" +
             $"Per la chiave di licenza contatta: {LicenseService.SupportEmail}\n\n" +
             "Vuoi inserire una chiave ora?",
             "PhotoCrash — Edizione Base",

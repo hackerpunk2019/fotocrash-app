@@ -44,7 +44,7 @@ public partial class EditorViewModel : ObservableObject
 
     public ObservableCollection<PhotoItemViewModel> Photos { get; } = new();
     public VerbaleViewModel Verbale { get; } = new();
-    public int[] FotoPerPaginaOptions { get; } = [1, 2, 4];
+    public int[] FotoPerPaginaOptions { get; } = [1, 2, 3, 4];
     public VerbaleTipoOption[] VerbaleTipoOptions { get; } =
     [
         new(VerbaleTipo.Nessuno, "Nessun verbale"),
@@ -458,6 +458,9 @@ public partial class EditorViewModel : ObservableObject
         "arredo urbano");
 
     public string[] ElencoDanniSuggerimenti { get; } = WithPersonalizza(
+        "taglio / lacerazione",
+        "piegatura",
+        "bruciatura / combustione",
         "introflessione",
         "estropulsione",
         "ammaccatura",
@@ -471,11 +474,8 @@ public partial class EditorViewModel : ObservableObject
         "scasso / forzatura",
         "divelto / sfilato",
         "imbrattamento",
-        "bruciatura / combustione",
         "distacco / smuratura",
         "deformazione",
-        "piegatura",
-        "taglio / lacerazione",
         "foro / perforazione",
         "corrosione / ossidazione");
 
@@ -672,9 +672,7 @@ public partial class EditorViewModel : ObservableObject
                 ? data.VerbaleTipo
                 : (data.InserisciVerbale ? VerbaleTipo.DispositivoConsegnato : VerbaleTipo.Nessuno);
             Verbale.Load(data.Verbale);
-            FotoPerPagina = data.Kind == DocumentKind.Identificativo
-                ? 1
-                : data.FotoPerPagina is 1 or 2 or 4 ? data.FotoPerPagina : 1;
+            FotoPerPagina = data.FotoPerPagina is 1 or 2 or 3 or 4 ? data.FotoPerPagina : 1;
             Photos.Clear();
             foreach (var p in data.Photos.OrderBy(x => x.SortIndex))
             {
@@ -1056,7 +1054,7 @@ public partial class EditorViewModel : ObservableObject
             InserisciVerbale = VerbaleTipo != VerbaleTipo.Nessuno,
             VerbaleTipo = VerbaleTipo,
             Verbale = Verbale.ToData(),
-            FotoPerPagina = Kind == DocumentKind.Identificativo ? 1 : FotoPerPagina,
+            FotoPerPagina = FotoPerPagina is 1 or 2 or 3 or 4 ? FotoPerPagina : 1,
             Photos = Photos.Select(p => p.ToData()).ToList()
         };
     }
@@ -1126,10 +1124,25 @@ public partial class EditorViewModel : ObservableObject
         OnPropertyChanged(nameof(KindLabel));
         foreach (var photo in Photos)
             photo.ApplyKindOptions(value);
-        if (value == DocumentKind.Identificativo)
-            FotoPerPagina = 1;
         if (!_suppressDirty)
             MarkDirty();
+    }
+
+    /// <summary>Riordino galleria (drag &amp; drop o Su/Giù).</summary>
+    public void ReorderPhoto(int fromIndex, int toIndex)
+    {
+        if (fromIndex < 0 || fromIndex >= Photos.Count)
+            return;
+        if (toIndex < 0 || toIndex >= Photos.Count)
+            return;
+        if (fromIndex == toIndex)
+            return;
+
+        Photos.Move(fromIndex, toIndex);
+        Reindex();
+        MarkDirty();
+        NotifyPhotoMoveCommands();
+        StatusMessage = "Foto riordinate";
     }
 
     partial void OnProjectNameChanged(string value) => MarkDirty();

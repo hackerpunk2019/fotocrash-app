@@ -74,8 +74,14 @@ public sealed class VerbaleDati
                 LuogoOggetto = value;
         }
     }
-    public string ElencoDanni { get; set; } = "1) \n2) \n3) \n4) \n5) ";
+    public string ElencoDanni { get; set; } = DefaultElencoDanni;
     public string NoteIspezione { get; set; } = NoteIspezioneNegative;
+
+    /// <summary>Elenco danni precompilato (modificabile in editor).</summary>
+    public const string DefaultElencoDanni =
+        "1) taglio / lacerazione\n" +
+        "2) piegatura\n" +
+        "3) bruciatura / combustione";
 
     /// <summary>Se true: note positive + genera verbale di sequestro.</summary>
     public bool EmerseTracceUtili { get; set; }
@@ -84,7 +90,11 @@ public sealed class VerbaleDati
         "Dall'ispezione effettuata non sono emerse tracce utili per addivenire all'identificazione degli autori del gesto delittuoso.";
 
     public const string NoteIspezionePositive =
-        "Dall'ispezione effettuata sono emerse tracce utili per addivenire all'identificazione degli autori del gesto delittuoso.";
+        "Dall'ispezione effettuata sono emerse tracce utili per addivenire all'identificazione degli autori del gesto delittuoso. " +
+        "Le cose rinvenute venivano poste a sequestro penale e messe a disposizione dell'A.G. con atto a parte.";
+
+    public const string SequestroAgPhrase =
+        "Le cose rinvenute venivano poste a sequestro penale e messe a disposizione dell'A.G. con atto a parte.";
 
     /// <summary>
     /// Allinea la nota alla checkbox solo se vuota o formula standard esatta.
@@ -95,7 +105,16 @@ public sealed class VerbaleDati
         var expected = emerseTracceUtili ? NoteIspezionePositive : NoteIspezioneNegative;
         if (string.IsNullOrWhiteSpace(current) || IsExactStandardNoteIspezione(current))
             return expected;
-        return current.Trim();
+
+        var note = current.Trim();
+        if (emerseTracceUtili
+            && !note.Contains("sequestro penale", StringComparison.OrdinalIgnoreCase)
+            && !note.Contains("atto a parte", StringComparison.OrdinalIgnoreCase))
+        {
+            note = note.TrimEnd() + " " + SequestroAgPhrase;
+        }
+
+        return note;
     }
 
     public static bool LooksLikePositiveTracce(string? note)

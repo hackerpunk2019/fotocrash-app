@@ -95,7 +95,7 @@ public partial class VerbaleViewModel : ObservableObject
     [ObservableProperty] private string _dataFineDanno = string.Empty;
     [ObservableProperty] private DateTime? _dataFineDannoDate;
     [ObservableProperty] private string _luogoOggetto = string.Empty;
-    [ObservableProperty] private string _elencoDanni = "1) \n2) \n3) \n4) \n5) ";
+    [ObservableProperty] private string _elencoDanni = VerbaleDati.DefaultElencoDanni;
     [ObservableProperty] private string _noteIspezione = VerbaleDati.NoteIspezioneNegative;
     [ObservableProperty] private bool _emerseTracceUtili;
     [ObservableProperty] private string _personaSequestro = string.Empty;
@@ -189,7 +189,7 @@ public partial class VerbaleViewModel : ObservableObject
             DataFineDannoDate = TryParseDate(data.DataFineDanno);
             LuogoOggetto = string.IsNullOrWhiteSpace(data.LuogoOggetto) ? data.LuoghiParcheggio : data.LuogoOggetto;
             ElencoDanni = string.IsNullOrWhiteSpace(data.ElencoDanni)
-                ? "1) \n2) \n3) \n4) \n5) "
+                ? VerbaleDati.DefaultElencoDanni
                 : data.ElencoDanni;
             EmerseTracceUtili = data.EmerseTracceUtili
                 || VerbaleDati.LooksLikePositiveTracce(data.NoteIspezione);
