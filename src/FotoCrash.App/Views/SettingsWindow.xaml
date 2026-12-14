@@ -39,8 +39,9 @@
                         <TextBlock x:Name="CreditLicense" Grid.Row="2" Grid.Column="1"
                                    FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"/>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Supporto"
-                                   FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Segnalazioni / bug / chiave"
+                                   FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                   TextWrapping="Wrap"/>
                         <TextBlock x:Name="CreditSupport" Grid.Row="3" Grid.Column="1"
                                    FontSize="12" TextWrapping="Wrap"/>
                     </Grid>

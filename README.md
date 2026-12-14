@@ -26,7 +26,7 @@
 | | |
 |---|---|
 | **Sviluppatore** | PhD Curzi F.L |
-| **Supporto / chiavi** | serafin654@proton.me |
+| **Segnalazioni / bug / richiesta chiave di licenza** | serafin654@proton.me |
 | **Licenza** | Edizione Base gratuita + modulo Premium a chiave |
 | **Repository** | https://github.com/hackerpunk2019/fotocrash-app |
 | **Update fix / download** | https://github.com/hackerpunk2019/fotocrash-app/releases |

@@ -20,7 +20,7 @@ public partial class SettingsWindow : Window
         CreditApp.Text = $"{AppInfo.ProductName}  v{AppInfo.Version}";
         CreditDev.Text = AppInfo.Developer;
         CreditLicense.Text = AppInfo.LicenseName;
-        CreditSupport.Text = AppInfo.SupportEmail;
+        CreditSupport.Text = AppInfo.ReportsEmail;
         CreditLicenseSummary.Text = AppInfo.LicenseSummary;
         RefreshLicenseStatus();
     }

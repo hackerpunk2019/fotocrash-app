@@ -13,6 +13,11 @@ public partial class HomeView : UserControl
     {
         InitializeComponent();
         BrandImage.Source = AppAssets.LoadBitmap(AppAssets.BrandPath);
+        ModuleSinistriImage.Source = AppAssets.LoadBitmap(AppAssets.ModuleSinistriPath);
+        ModuleReatiImage.Source = AppAssets.LoadBitmap(AppAssets.ModuleReatiPath);
+        BadgeCarabinieri.Source = AppAssets.LoadBitmap(AppAssets.BadgeCarabinieriPath);
+        BadgePoliziaStradale.Source = AppAssets.LoadBitmap(AppAssets.BadgePoliziaStradalePath);
+        BadgeProcura.Source = AppAssets.LoadBitmap(AppAssets.BadgeProcuraPath);
         DataContextChanged += (_, _) => RefreshChrome();
         Loaded += (_, _) => RefreshChrome();
     }
@@ -22,15 +27,14 @@ public partial class HomeView : UserControl
         if (DataContext is HomeViewModel vm)
         {
             VersionLabel.Text = $"v{AppInfo.Version} · {vm.EditionLabel}";
-            CreditsLabel.Text =
-                $"{AppInfo.CreditsLine}  ·  {AppInfo.LicenseName}  ·  Chiavi: {AppInfo.SupportEmail}";
+            CreditsLabel.Text = AppInfo.CreditsFooter;
             vm.LicenseChanged -= OnLicenseChanged;
             vm.LicenseChanged += OnLicenseChanged;
         }
         else
         {
             VersionLabel.Text = $"v{AppInfo.Version} · Edizione Base";
-            CreditsLabel.Text = $"{AppInfo.CreditsLine}  ·  {AppInfo.LicenseName}";
+            CreditsLabel.Text = AppInfo.CreditsFooter;
         }
     }
 
