@@ -66,8 +66,10 @@ Dettaglio completo: [CREDITS.md](CREDITS.md) · testo legale: [LICENSE](LICENSE)
 
 ### Da Release (consigliato)
 
-1. Scarica `PhotoCrash-win-x64.zip` da [Releases](https://github.com/hackerpunk2019/fotocrash-app/releases)
-2. Estrai e avvia `PhotoCrash.exe`
+1. Apri [Releases](https://github.com/hackerpunk2019/fotocrash-app/releases) (**Update fix**)
+2. **Portable (caserme):** scarica `PhotoCrash-win-x64.rar` o `.zip` → estrai → `PhotoCrash.exe`
+3. **Installer (opzionale):** `PhotoCrash-Setup-win-x64.exe` (default senza admin)
+4. **Builder:** `PhotoCrash-InstallerBuilder.zip` per ricostruire portable + Setup (`.\tools\Publish-Release.ps1`)
 
 ### Da sorgente
 

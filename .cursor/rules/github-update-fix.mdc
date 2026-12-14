@@ -1,16 +1,24 @@
 ---
-description: After commits, keep Update fix + GitHub Releases download link (not source repo)
+description: After commits, Update fix + publish portable AND installer builder to GitHub Releases
 alwaysApply: true
 ---
 
-# Update fix · GitHub Releases
+# Update fix · GitHub Releases (portable + installer)
 
-Quando fai **commit** (e tipicamente **push**) su questo progetto:
+Quando fai **commit** e **push** su questo progetto (dopo modifiche rilasciabili):
 
 1. Mantieni in UI/docs la dicitura **Update fix** accanto al link GitHub.
-2. Il link deve puntare a **Releases** (download ZIP/RAR portable), **non** alla root del repository codice:
+2. Il link utente punta a **Releases** (download), non alla root del codice:
    - `https://github.com/hackerpunk2019/fotocrash-app/releases`
 3. Costanti: `AppInfo.ReleasesUrl`, `AppInfo.UpdateFixLabel`.
-4. Dopo push rilevante, crea/aggiorna una **GitHub Release** con asset **portable** (ZIP/RAR, niente installer MSI) e titolo/note che includono **Update fix**.
-5. Non cambiare il link verso la pagina codice del repo per gli aggiornamenti utente.
-6. Distribuzione sempre **portable** (estrai ed esegui): alcune caserme non consentono installazioni.
+4. **Sempre entrambe le famiglie di artifact** (bump versione CSProj se serve):
+   - **Portable:** `PhotoCrash-win-x64.zip` e `.rar` (estrai ed esegui — caserme senza install)
+   - **Installer:** `PhotoCrash-Setup-win-x64.exe` (Inno Setup, default LocalAppData / senza admin)
+   - **Builder:** `PhotoCrash-InstallerBuilder.zip` (`.iss` + `Publish-Release.ps1`)
+5. Usa lo script ufficiale:
+   ```powershell
+   .\tools\Publish-Release.ps1 -Upload
+   ```
+   (build + package + create/update release GitHub)
+6. Titolo/note release includono **Update fix**.
+7. Non sostituire il canale aggiornamenti con il solo link al codice repo.
