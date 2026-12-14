@@ -489,28 +489,9 @@
                                 </StackPanel>
                             </Expander>
 
-                            <!-- 3. Stampa e firma -->
+                            <!-- 2. Verbale (solo Identificativo; esclusivo con Misurazioni) -->
                             <Expander Style="{StaticResource SidebarExpander}"
-                                      Header="3 · Stampa e firma"
-                                      IsExpanded="False"
-                                      Expanded="SidebarRoot_OnExpanded"
-                                      Tag="root">
-                                <StackPanel>
-                                    <TextBlock Text="Foto per pagina" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox ItemsSource="{Binding FotoPerPaginaOptions}"
-                                              SelectedItem="{Binding FotoPerPagina}"
-                                              ToolTip="Quante foto per foglio nel fascicolo Word (1, 2, 3 o 4)"/>
-                                    <TextBlock Text="Firma" Style="{StaticResource FieldLabel}" Margin="0,6,0,4"/>
-                                    <CheckBox Content="Timbro del Comandante (off = Vice Comandante)"
-                                              IsChecked="{Binding UsaComandante}"/>
-                                    <TextBlock Text="Il nominativo si imposta in Impostazioni."
-                                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-                                </StackPanel>
-                            </Expander>
-
-                            <!-- 4. Verbale (solo Identificativo) -->
-                            <Expander Style="{StaticResource SidebarExpander}"
-                                      Header="4 · Verbale"
+                                      Header="2 · Verbale"
                                       IsExpanded="False"
                                       Expanded="SidebarRoot_OnExpanded"
                                       Tag="root"
@@ -884,6 +865,25 @@
                                             </StackPanel>
                                         </Expander>
                                     </StackPanel>
+                                </StackPanel>
+                            </Expander>
+
+                            <!-- 3. Stampa e firma (sempre ultimo) -->
+                            <Expander Style="{StaticResource SidebarExpander}"
+                                      Header="3 · Stampa e firma"
+                                      IsExpanded="False"
+                                      Expanded="SidebarRoot_OnExpanded"
+                                      Tag="root">
+                                <StackPanel>
+                                    <TextBlock Text="Foto per pagina" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox ItemsSource="{Binding FotoPerPaginaOptions}"
+                                              SelectedItem="{Binding FotoPerPagina}"
+                                              ToolTip="Quante foto per foglio nel fascicolo Word (1, 2, 3 o 4)"/>
+                                    <TextBlock Text="Firma" Style="{StaticResource FieldLabel}" Margin="0,6,0,4"/>
+                                    <CheckBox Content="Timbro del Comandante (off = Vice Comandante)"
+                                              IsChecked="{Binding UsaComandante}"/>
+                                    <TextBlock Text="Il nominativo si imposta in Impostazioni."
+                                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
