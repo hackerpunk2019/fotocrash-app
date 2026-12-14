@@ -9,12 +9,28 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
+        <!-- Update fix banner (portable Releases) -->
+        <Border Grid.Row="0" Margin="0,0,0,12" Padding="14,10"
+                Background="#FFF7ED" BorderBrush="#FDBA74" BorderThickness="1" CornerRadius="8"
+                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Update fix · Scarica"
+                        Style="{StaticResource PrimaryButton}"
+                        Command="{Binding OpenUpdateFixCommand}"
+                        VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding UpdateBannerText}" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Margin="0,0,12,0"
+                           Foreground="#9A3412" FontSize="13"/>
+            </DockPanel>
+        </Border>
+
         <!-- Header -->
-        <Border Grid.Row="0" Margin="0,0,0,22"
+        <Border Grid.Row="1" Margin="0,0,0,22"
                 Background="{StaticResource PanelBrush}"
                 BorderBrush="{StaticResource LineBrush}"
                 BorderThickness="1"
@@ -42,7 +58,7 @@
         </Border>
 
         <!-- New project actions -->
-        <Grid Grid.Row="1" Margin="0,0,0,18">
+        <Grid Grid.Row="2" Margin="0,0,0,18">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="14"/>
@@ -106,7 +122,7 @@
         </Grid>
 
         <!-- Projects -->
-        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="0">
+        <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="0">
             <DockPanel>
                 <Border DockPanel.Dock="Top"
                         BorderBrush="{StaticResource LineBrush}"
@@ -184,7 +200,7 @@
             </DockPanel>
         </Border>
 
-        <StackPanel Grid.Row="3" Margin="0,14,0,0">
+        <StackPanel Grid.Row="4" Margin="0,14,0,0">
             <TextBlock x:Name="CreditsLabel"
                        TextWrapping="Wrap"
                        Foreground="{StaticResource MutedBrush}"

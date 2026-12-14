@@ -53,6 +53,10 @@ public partial class EditorViewModel : ObservableObject
     [ObservableProperty] private int _fotoPerPagina = 1;
     [ObservableProperty] private PhotoItemViewModel? _selectedPhoto;
     [ObservableProperty] private string _statusMessage = "Pronto";
+    [ObservableProperty] private string? _lastGeneratedDocxPath;
+
+    public bool HasLastGeneratedDocx =>
+        !string.IsNullOrWhiteSpace(LastGeneratedDocxPath) && File.Exists(LastGeneratedDocxPath);
 
     public ObservableCollection<PhotoItemViewModel> Photos { get; } = new();
     public VerbaleViewModel Verbale { get; } = new();
@@ -805,7 +809,11 @@ public partial class EditorViewModel : ObservableObject
 
         AppPaths.EnsureDirectories();
         var added = 0;
-        foreach (var file in dlg.FileNames)
+        var orderedFiles = dlg.FileNames
+            .OrderBy(ExifHelper.GetCaptureOrFileTime)
+            .ThenBy(f => f, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        foreach (var file in orderedFiles)
         {
             try
             {
@@ -818,6 +826,7 @@ public partial class EditorViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                ErrorLog.Write($"AddPhotos:{Path.GetFileName(file)}", ex);
                 StatusMessage = $"Errore su {Path.GetFileName(file)}: {ex.Message}";
             }
         }
@@ -827,7 +836,7 @@ public partial class EditorViewModel : ObservableObject
         MarkDirty();
         StatusMessage = added == 0
             ? "Nessuna foto importata"
-            : $"Aggiunte {added} foto (formato {ImageHelper.StandardWidth}×{ImageHelper.StandardHeight})";
+            : $"Aggiunte {added} foto (ordine EXIF · {ImageHelper.StandardWidth}×{ImageHelper.StandardHeight})";
     }
 
     /// <summary>
@@ -1133,21 +1142,90 @@ public partial class EditorViewModel : ObservableObject
             var projectOut = Path.Combine(AppPaths.OutputDirectory, ProjectLibrary.Sanitize(ProjectName));
             Directory.CreateDirectory(projectOut);
             var path = _docxGenerator.Generate(data, settings, photoTuples, projectOut);
+            LastGeneratedDocxPath = path;
+            OnPropertyChanged(nameof(HasLastGeneratedDocx));
+            OpenLastDocumentCommand.NotifyCanExecuteChanged();
+            ExportPdfCommand.NotifyCanExecuteChanged();
             StatusMessage = $"Generato: {path}";
 
-            var open = MessageBox.Show(
-                $"Documento generato:\n{path}\n\nAprire la cartella Output?",
+            var choice = MessageBox.Show(
+                $"Documento generato:\n{path}\n\nSì = apri il Word\nNo = apri cartella Output\nAnnulla = chiudi",
                 "PhotoCrash",
-                MessageBoxButton.YesNo,
+                MessageBoxButton.YesNoCancel,
                 MessageBoxImage.Information);
-            if (open == MessageBoxResult.Yes)
+            if (choice == MessageBoxResult.Yes)
+                OpenPath(path);
+            else if (choice == MessageBoxResult.No)
                 OpenOutputFolder(projectOut);
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("GenerateDocuments", ex);
             StatusMessage = "Errore generazione";
             MessageBox.Show($"Errore generazione:\n{ex.Message}", "PhotoCrash", MessageBoxButton.OK,
                 MessageBoxImage.Error);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasLastGeneratedDocx))]
+    private void OpenLastDocument()
+    {
+        if (!HasLastGeneratedDocx)
+            return;
+        OpenPath(LastGeneratedDocxPath!);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasLastGeneratedDocx))]
+    private void ExportPdf()
+    {
+        if (!HasLastGeneratedDocx)
+            return;
+
+        StatusMessage = "Esporto PDF (Word)…";
+        if (WordPdfExporter.TryExport(LastGeneratedDocxPath!, out var pdf, out var err))
+        {
+            StatusMessage = $"PDF: {pdf}";
+            var open = MessageBox.Show(
+                $"PDF creato:\n{pdf}\n\nAprire il file?",
+                "PhotoCrash",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (open == MessageBoxResult.Yes)
+                OpenPath(pdf);
+        }
+        else
+        {
+            StatusMessage = "Export PDF non riuscito";
+            MessageBox.Show(
+                "Impossibile esportare in PDF automaticamente.\n" +
+                "Apri il DOCX e usa «Salva con nome → PDF» in Word.\n\n" +
+                (err ?? string.Empty),
+                "PhotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+    }
+
+    private static void OpenPath(string path)
+    {
+        try
+        {
+            if (!File.Exists(path) && !Directory.Exists(path))
+                return;
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = path,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("OpenPath:" + path, ex);
+            MessageBox.Show(
+                $"Impossibile aprire:\n{path}\n\n{ex.Message}",
+                "PhotoCrash",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 
@@ -1211,6 +1289,7 @@ public partial class EditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            ErrorLog.Write("Persist", ex);
             MessageBox.Show($"Errore salvataggio:\n{ex.Message}", "PhotoCrash", MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

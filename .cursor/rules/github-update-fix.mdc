@@ -11,5 +11,6 @@ Quando fai **commit** (e tipicamente **push**) su questo progetto:
 2. Il link deve puntare a **Releases** (download ZIP/RAR portable), **non** alla root del repository codice:
    - `https://github.com/hackerpunk2019/fotocrash-app/releases`
 3. Costanti: `AppInfo.ReleasesUrl`, `AppInfo.UpdateFixLabel`.
-4. Dopo push rilevante, crea/aggiorna una **GitHub Release** con asset portable e titolo/note che includono **Update fix**.
+4. Dopo push rilevante, crea/aggiorna una **GitHub Release** con asset **portable** (ZIP/RAR, niente installer MSI) e titolo/note che includono **Update fix**.
 5. Non cambiare il link verso la pagina codice del repo per gli aggiornamenti utente.
+6. Distribuzione sempre **portable** (estrai ed esegui): alcune caserme non consentono installazioni.

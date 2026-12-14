@@ -1880,9 +1880,13 @@ public sealed class DocxGenerator
         Add(Line("RILIEVO MISURE", bold: true, jc: JustificationValues.Center, after: "160"));
         Add(Line("LEGENDA", bold: true, after: "80"));
         Add(Line("A, B, C, D = punti di riferimento (con indice, es. A1, B2)", after: "40"));
-        Add(Line($"{MisurazioniDati.TeLabel} = {MisurazioniDati.TeDescrizione}", after: "40"));
+        if (m.TracceEmatiche)
+        {
+            Add(Line($"{MisurazioniDati.TeLabel} = {MisurazioniDati.TeDescrizione}", after: "40"));
+            Add(Line("A – TE / B – TE = distanza dal punto A/B alle tracce ematiche", after: "40"));
+        }
+
         Add(Line("A – B = distanza tra i punti A e B", after: "40"));
-        Add(Line("A – TE / B – TE = distanza dal punto A/B alle tracce ematiche", after: "40"));
         Add(Line("PPU = presunto punto d'urto", after: "40"));
         Add(Line("PS(A) / PS(B) = posizione statica veicolo A / veicolo B", after: "40"));
         Add(Line("PPU – PS(A) / PPU – PS(B) = distanza dal PPU alla posizione statica del veicolo", after: "200"));
@@ -1905,8 +1909,16 @@ public sealed class DocxGenerator
         Add(Line(string.Empty, after: "80"));
 
         Add(Line($"A – B  =  {MetriOBlank(m.AbMetri)}", after: "160"));
-        Add(Line($"A – TE  =  {MetriOBlank(m.ATeMetri)}", after: "160"));
-        Add(Line($"B – TE  =  {MetriOBlank(m.BTeMetri)}", after: "160"));
+        if (m.TracceEmatiche)
+        {
+            Add(Line($"A – TE  =  {MetriOBlank(m.ATeMetri)}", after: "160"));
+            Add(Line($"B – TE  =  {MetriOBlank(m.BTeMetri)}", after: "160"));
+        }
+        else
+        {
+            Add(Line("Tracce ematiche (TE): no", after: "160"));
+        }
+
         Add(Line($"PPU – PS(A)  =  {MetriOBlank(m.PpuAMetri)}", after: "160"));
         Add(Line($"PPU – PS(B)  =  {MetriOBlank(m.PpuBMetri)}", after: "240"));
 

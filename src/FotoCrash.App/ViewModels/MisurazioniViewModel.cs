@@ -15,6 +15,7 @@ public partial class MisurazioniViewModel : ObservableObject
     [ObservableProperty] private int _c = 1;
     [ObservableProperty] private int _d = 1;
     [ObservableProperty] private string _abMetri = string.Empty;
+    [ObservableProperty] private bool _tracceEmatiche;
     [ObservableProperty] private string _aTeMetri = string.Empty;
     [ObservableProperty] private string _bTeMetri = string.Empty;
     [ObservableProperty] private string _ppuAMetri = string.Empty;
@@ -64,6 +65,7 @@ public partial class MisurazioniViewModel : ObservableObject
         C = 1;
         D = 1;
         AbMetri = string.Empty;
+        TracceEmatiche = false;
         ATeMetri = string.Empty;
         BTeMetri = string.Empty;
         PpuAMetri = string.Empty;
@@ -89,6 +91,7 @@ public partial class MisurazioniViewModel : ObservableObject
         C = data.C is >= 1 and <= 20 ? data.C : 1;
         D = data.D is >= 1 and <= 20 ? data.D : 1;
         AbMetri = data.AbMetri ?? string.Empty;
+        TracceEmatiche = data.TracceEmatiche;
         ATeMetri = data.ATeMetri ?? string.Empty;
         BTeMetri = data.BTeMetri ?? string.Empty;
         PpuAMetri = data.PpuAMetri ?? string.Empty;
@@ -121,8 +124,9 @@ public partial class MisurazioniViewModel : ObservableObject
         MetriC = PuntiC.Select(p => NormalizeInput(p.Valore)).ToList(),
         MetriD = PuntiD.Select(p => NormalizeInput(p.Valore)).ToList(),
         AbMetri = NormalizeInput(AbMetri),
-        ATeMetri = NormalizeInput(ATeMetri),
-        BTeMetri = NormalizeInput(BTeMetri),
+        TracceEmatiche = TracceEmatiche,
+        ATeMetri = TracceEmatiche ? NormalizeInput(ATeMetri) : string.Empty,
+        BTeMetri = TracceEmatiche ? NormalizeInput(BTeMetri) : string.Empty,
         PpuAMetri = NormalizeInput(PpuAMetri),
         PpuBMetri = NormalizeInput(PpuBMetri),
         CarreggiataTipo = CarreggiataTipo,
@@ -211,6 +215,17 @@ public partial class MisurazioniViewModel : ObservableObject
 
     partial void OnIncludiChanged(bool value) => RaiseChanged();
     partial void OnAbMetriChanged(string value) => RaiseChanged();
+    partial void OnTracceEmaticheChanged(bool value)
+    {
+        if (!value)
+        {
+            ATeMetri = string.Empty;
+            BTeMetri = string.Empty;
+        }
+
+        RaiseChanged();
+    }
+
     partial void OnATeMetriChanged(string value) => RaiseChanged();
     partial void OnBTeMetriChanged(string value) => RaiseChanged();
     partial void OnPpuAMetriChanged(string value) => RaiseChanged();

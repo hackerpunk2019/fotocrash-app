@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FotoCrash.App.Helpers;
 using FotoCrash.App.Models;
 using FotoCrash.App.Services;
 using FotoCrash.App.Views;
@@ -23,6 +24,8 @@ public partial class HomeViewModel : ObservableObject
     public ObservableCollection<ProjectListItem> Projects { get; } = new();
 
     [ObservableProperty] private ProjectListItem? _selectedProject;
+    [ObservableProperty] private bool _updateAvailable;
+    [ObservableProperty] private string _updateBannerText = string.Empty;
 
     public bool HasSelection => SelectedProject is not null;
     public bool HasProjects => Projects.Count > 0;
@@ -40,7 +43,40 @@ public partial class HomeViewModel : ObservableObject
         _license = license ?? LicenseService.Current;
         _settingsStore.EnsureLogoAvailable();
         RefreshProjects();
+        _ = CheckForUpdatesAsync();
     }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        try
+        {
+            var result = await UpdateCheckService.CheckAsync().ConfigureAwait(false);
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null)
+                return;
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (result is null || !result.UpdateAvailable)
+                {
+                    UpdateAvailable = false;
+                    UpdateBannerText = string.Empty;
+                    return;
+                }
+
+                UpdateAvailable = true;
+                UpdateBannerText =
+                    $"Update fix disponibile: {result.LatestLabel} (tua v{AppInfo.Version}) — scarica portable da Releases";
+            });
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("CheckForUpdates", ex);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenUpdateFix() => AppInfo.OpenRepositoryInBrowser();
 
     public void RefreshLicenseUi()
     {

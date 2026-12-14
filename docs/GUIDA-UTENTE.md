@@ -23,7 +23,8 @@ dotnet run --project src/FotoCrash.App -c Release
 - **Crea nuovo** (reati vari): fascicolo identificativo + verbali (modulo Premium se bloccato).
 - **Progetti salvati:** doppio clic per aprire; Apri / Rinomina / Elimina.
 - **Impostazioni:** logo, militari operanti, crediti, aggiornamenti, attivazione chiave.
-- Link **Update fix · Scarica su GitHub (Releases)** → pagina download ZIP/RAR (non il codice sorgente).
+- Link **Update fix · Scarica su GitHub (Releases)** → pagina download ZIP/RAR portable (non il codice sorgente; niente installer).
+- Se c’è una versione più recente, in Home compare un banner **Update fix**.
 
 ## Editor fascicolo
 

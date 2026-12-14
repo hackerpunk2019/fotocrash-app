@@ -37,6 +37,11 @@ public static class AppPaths
     /// <summary>Staging folder for photos normalized to a common size on import.</summary>
     public static string ImportsDirectory => Path.Combine(DataDirectory, "Imports");
 
+    /// <summary>Backup automatici .fotocrash prima di overwrite.</summary>
+    public static string BackupsDirectory => Path.Combine(ProjectsDirectory, "Backup");
+
+    public static string LogsDirectory => Path.Combine(UserRoot, "Logs");
+
     /// <summary>Vecchie cartelle accanto all'exe (migrazione una tantum).</summary>
     public static string LegacyProjectsDirectory => Path.Combine(Root, "Projects");
     public static string LegacyDataDirectory => Path.Combine(Root, "Data");
@@ -48,6 +53,8 @@ public static class AppPaths
         Directory.CreateDirectory(DataDirectory);
         Directory.CreateDirectory(OutputDirectory);
         Directory.CreateDirectory(ImportsDirectory);
+        Directory.CreateDirectory(BackupsDirectory);
+        Directory.CreateDirectory(LogsDirectory);
         MigrateLegacyLayoutIfNeeded();
     }
 

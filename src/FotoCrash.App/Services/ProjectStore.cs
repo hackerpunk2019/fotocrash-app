@@ -43,9 +43,23 @@ public sealed class ProjectStore
             writer.Write(json);
         }
 
-        // Replace atomico: evita perdita progetto se crash tra delete e move.
+        // Backup datato + replace atomico (evita perdita progetto).
         if (File.Exists(projectPath))
         {
+            try
+            {
+                AppPaths.EnsureDirectories();
+                var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                var backupName = Path.GetFileNameWithoutExtension(projectPath) + "_" + stamp + ".fotocrash";
+                var backupPath = Path.Combine(AppPaths.BackupsDirectory, backupName);
+                File.Copy(projectPath, backupPath, overwrite: true);
+                PruneOldBackups(Path.GetFileNameWithoutExtension(projectPath), keep: 10);
+            }
+            catch
+            {
+                /* backup best-effort */
+            }
+
             var bak = projectPath + ".bak";
             try
             {
@@ -60,6 +74,26 @@ public sealed class ProjectStore
         else
         {
             File.Move(tempPath, projectPath);
+        }
+    }
+
+    private static void PruneOldBackups(string projectBaseName, int keep)
+    {
+        try
+        {
+            var files = Directory.GetFiles(AppPaths.BackupsDirectory, projectBaseName + "_*.fotocrash")
+                .Select(f => new FileInfo(f))
+                .OrderByDescending(f => f.LastWriteTimeUtc)
+                .Skip(Math.Max(1, keep))
+                .ToList();
+            foreach (var f in files)
+            {
+                try { f.Delete(); } catch { /* ignore */ }
+            }
+        }
+        catch
+        {
+            /* ignore */
         }
     }
 

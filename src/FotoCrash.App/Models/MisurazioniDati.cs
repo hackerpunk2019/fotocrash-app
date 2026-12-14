@@ -25,6 +25,9 @@ public sealed class MisurazioniDati
     /// <summary>Distanza A–B in metri (decimali ammessi).</summary>
     public string AbMetri { get; set; } = string.Empty;
 
+    /// <summary>True se presenti tracce ematiche (TE).</summary>
+    public bool TracceEmatiche { get; set; }
+
     /// <summary>Distanza A–TE (tracce ematiche) in metri.</summary>
     public string ATeMetri { get; set; } = string.Empty;
 
