@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using FotoCrash.App.Helpers;
 using FotoCrash.App.Services;
 using FotoCrash.App.ViewModels;
@@ -13,13 +14,31 @@ public partial class HomeView : UserControl
     {
         InitializeComponent();
         BrandImage.Source = AppAssets.LoadBitmap(AppAssets.BrandPath);
-        ModuleSinistriImage.Source = AppAssets.LoadBitmap(AppAssets.ModuleSinistriPath);
-        ModuleReatiImage.Source = AppAssets.LoadBitmap(AppAssets.ModuleReatiPath);
+        ApplyRoundedModuleArt(ModuleSinistriFrame, AppAssets.ModuleSinistriPath);
+        ApplyRoundedModuleArt(ModuleReatiFrame, AppAssets.ModuleReatiPath);
         BadgeCarabinieri.Source = AppAssets.LoadBitmap(AppAssets.BadgeCarabinieriPath);
         BadgePoliziaStradale.Source = AppAssets.LoadBitmap(AppAssets.BadgePoliziaStradalePath);
         BadgeProcura.Source = AppAssets.LoadBitmap(AppAssets.BadgeProcuraPath);
         DataContextChanged += (_, _) => RefreshChrome();
         Loaded += (_, _) => RefreshChrome();
+    }
+
+    /// <summary>ImageBrush su Border: CornerRadius ritaglia davvero gli spigoli.</summary>
+    private static void ApplyRoundedModuleArt(Border frame, string path)
+    {
+        var bmp = AppAssets.LoadBitmap(path);
+        if (bmp is null)
+        {
+            frame.Background = null;
+            return;
+        }
+
+        frame.Background = new ImageBrush(bmp)
+        {
+            Stretch = Stretch.UniformToFill,
+            AlignmentX = AlignmentX.Center,
+            AlignmentY = AlignmentY.Center
+        };
     }
 
     private void RefreshChrome()
